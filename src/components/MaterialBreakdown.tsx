@@ -4,9 +4,7 @@
 // only (faces for NPC alternatives, rendered side by side; skill text for
 // gather; counts ignored), L3 = deeply flattened whole-deal terminal totals
 // (共需， × the row's exchange limit — the explorer passes times).
-// Rank: gather > free-craft > craft > barter must/extra/untracked > shop >
-// quest/drop > barter once/situational; barter ties break by priority then
-// curated order. NPC/town/limit names live only in face tooltips
+// NPC/town/limit names live only in face tooltips
 // (mobile users know their NPCs).
 import { useMemo } from "react";
 import { assumedPlan, displayName, hasBreakdown, parseItemQty } from "@/lib/materials";

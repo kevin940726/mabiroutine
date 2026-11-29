@@ -919,8 +919,6 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
   assert(((early.characters as AnyRec[])[0].taskValues as AnyRec)[newPin] === 4, "Z: its value stays put");
 }
 
-// AA: the 庫漢 quest-board scroll 蒸蛤蠣 is 蒸蛤蜊 in the client; the gold pin id
-// it derives moves, and a save holding both spellings keeps one.
 {
   const oldPin = "shop::任務佈告欄::料理卷軸：蒸蛤蠣";
   const newPin = "shop::任務佈告欄::料理卷軸：蒸蛤蜊";

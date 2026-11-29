@@ -1,5 +1,29 @@
 [
   {
+    "release": "2026-11-29 — The Emain quest board and scroll targets",
+    "date": "2026-11-29",
+    "kind": "feature",
+    "text": "艾明馬夏的任務佈告欄加入商店頁，只列出台灣已上架的卷軸。"
+  },
+  {
+    "release": "2026-11-29 — The Emain quest board and scroll targets",
+    "date": "2026-11-29",
+    "kind": "feature",
+    "text": "任務卷軸現在會標示任務要求的目標；有配方的目標可以直接打開材料卡片。"
+  },
+  {
+    "release": "2026-11-29 — The Emain quest board and scroll targets",
+    "date": "2026-11-29",
+    "kind": "fix",
+    "text": "材料卡片現在優先顯示製作配方，而不是高價值的以物易物或商店來源。"
+  },
+  {
+    "release": "2026-11-29 — The Emain quest board and scroll targets",
+    "date": "2026-11-29",
+    "kind": "fix",
+    "text": "蒸蛤蜊的任務卷軸列改用客戶端拼法，已儲存的釘選也會跟著移動。"
+  },
+  {
     "release": "2026-11-28 — Recipe search and Link sync status",
     "date": "2026-11-28",
     "kind": "feature",

@@ -60,7 +60,7 @@ import { PermissionCoachMark, type CoachMarkKind } from "@/components/Permission
 import { Tooltip } from "@/components/ui/tooltip";
 import { MaterialHoverCard } from "@/components/MaterialHoverCard";
 import { Cost } from "@/components/shop/Cost";
-import { dealTimes, displayName, limitDisplay, parseItemQty, scrollTarget } from "@/lib/materials";
+import { dealTimes, displayName, limitDisplay, parseItemQty, scrollTarget, type ScrollTarget } from "@/lib/materials";
 import { capGold } from "@/lib/shops";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -462,6 +462,25 @@ function ShopPrice({ meta, cap }: { meta: Task["shopMeta"]; cap?: number }) {
   );
 }
 
+function ScrollTargetLine({ scroll, meta, cap }: { scroll: ScrollTarget; meta: Task["shopMeta"]; cap?: number }) {
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
+      <span className="min-w-0 truncate text-muted-foreground">
+        {scroll.kind === "area" ? "區域：" : "委託："}
+        {scroll.kind === "area" ? scroll.target : (
+          <MaterialHoverCard give={scroll.target} get="" terse getless />
+        )}
+      </span>
+      {meta && (
+        <span className="shrink-0 opacity-60">
+          <ShopPrice meta={meta} cap={cap} />
+        </span>
+      )}
+      {meta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(meta.limit)}</span> : null}
+    </div>
+  );
+}
+
 /**
  * 黑色坑洞 wiring for one row. The stored pair (the weekly bank used + today's
  * daily used) is not the tile's axis: the tile shows the game's combined
@@ -688,8 +707,6 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
       {task.notes && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 italic break-words">📝 {task.notes}</p>}
     </div>
   ) : isShop ? (
-    // A gold purchase has no material chain, but a scroll's target does; the
-    // target line below carries the card.
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5 break-words">
         {!merchantless && (
@@ -698,8 +715,6 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
             <span className={cn(META_TOWN, "truncate")}>· {task.town}</span>
           </>
         )}
-        {/* Same as the barter branch: in a group the price leads and the cap trails.
-            A scroll row moves both into the target line below. */}
         {merchantless && !scroll && task.shopMeta && (
           <span className={cn(META_COST)}>
             <ShopPrice meta={task.shopMeta} cap={task.max} />
@@ -712,22 +727,7 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
           <ShopPrice meta={task.shopMeta} cap={task.max} />
         </div>
       )}
-      {scroll && (
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          <span className="min-w-0 truncate text-muted-foreground">
-            {scroll.kind === "area" ? "區域：" : "委託："}
-            {scroll.kind === "area" ? scroll.target : (
-              <MaterialHoverCard give={scroll.target} get="" terse getless />
-            )}
-          </span>
-          {task.shopMeta && (
-            <span className="shrink-0 opacity-60">
-              <ShopPrice meta={task.shopMeta} />
-            </span>
-          )}
-          {task.shopMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.shopMeta.limit)}</span> : null}
-        </div>
-      )}
+      {scroll && <ScrollTargetLine scroll={scroll} meta={task.shopMeta} cap={task.max} />}
       {task.notes && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 italic break-words">📝 {task.notes}</p>}
     </div>
   ) : (
@@ -1100,20 +1100,7 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
               {task.barterMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.barterMeta.limit)}</span> : null}
             </div>
           ) : scroll ? (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs min-w-0">
-              <span className="min-w-0 truncate text-muted-foreground">
-                {scroll.kind === "area" ? "區域：" : "委託："}
-                {scroll.kind === "area" ? scroll.target : (
-                  <MaterialHoverCard give={scroll.target} get="" terse getless />
-                )}
-              </span>
-              {task.shopMeta && (
-                <span className="shrink-0 opacity-60">
-                  <ShopPrice meta={task.shopMeta} />
-                </span>
-              )}
-              {task.shopMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.shopMeta.limit)}</span> : null}
-            </div>
+            <ScrollTargetLine scroll={scroll} meta={task.shopMeta} cap={task.max} />
           ) : (
             <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground min-w-0">
               <span className={cn("truncate", META_COST)}>

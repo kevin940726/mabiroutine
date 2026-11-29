@@ -188,7 +188,7 @@ export function Tile({
   // `...%EF%BC%883%E7%B4%9A%EF%BC%89.webp` against a half-width `(3級)` on disk). The
   // count still comes from the title, since that is where the yield lives on both paths.
   const { name, qty } = parseItemQty(item.title);
-  const scroll = scrollTarget(name);
+  const scroll = scrollTarget(item.rawName);
   return (
     <div
       data-shop-tile

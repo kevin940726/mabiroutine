@@ -335,8 +335,8 @@ export function routeLabel(r: RecipeRoute): string {
 // ---- Assumed paths (2026-09-12): starmoon-style 3-line plan ----------
 // One assumed source per ingredient, no user planning: cheapest wins with a
 // fixed kind rank; same-cost ties (shops, gather stations) show together.
-// Rank: gather (all) > free-craft (make whose components all bottom out at
-// gather) > craft (any make with components) > barter must/extra/untracked
+// Rank: gather (all) > craft (any make with components; assumedMake prefers a
+// route whose components all bottom out at gather) > barter must/extra/untracked
 // (untracked counts as extra — only explicitly once/situational demote) >
 // shop (all) > quest/drop/disassemble > barter once/situational. Barter ties:
 // priority first, then earliest curated row.
@@ -391,9 +391,6 @@ export function assumeLeaf(name: string, seen: Set<string> = new Set()): Assumed
   const gather = routes.filter((r) => r.kind === "gather");
   if (gather.length > 0) return { kind: "terminal", routes: gather };
   const makes = routes.filter((r) => r.kind === "make" && (r.components?.length ?? 0) > 0);
-  if (makes.some((m) => (m.components ?? []).every((c) => bottomsAtGather(c.name, new Set([name]))))) {
-    return { kind: "craft", route: assumedMake(name)! };
-  }
   if (makes.length > 0) return { kind: "craft", route: assumedMake(name)! };
   const barters = routes.filter((r) => r.kind === "barter");
   const hi = barters.filter((r) => (barterStanding(name, r.npc)?.rank ?? PRIORITY_RANK.extra) >= PRIORITY_RANK.extra);

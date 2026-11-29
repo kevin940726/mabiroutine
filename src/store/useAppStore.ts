@@ -263,8 +263,7 @@ export function barterFileIndex(id: string): number {
 
 // A pin on a shops.json row. The mirror of dealToBarterTask for a purchase rather
 // than a recipe: no give → get chain exists, so shopMeta carries the cost side
-// and the yield instead of barterMeta, and TaskRow skips the material
-// breakdown hover card. Account-scoped gold (shops.json scope "account", the
+// and the yield instead of barterMeta; a gold row has no barter card. Account-scoped gold (shops.json scope "account", the
 // 伺服器 badge) mirrors barter's perChar: false — the value and hide live in
 // the account scope while the row renders in the daily/weekly pinned
 // subsection. Order numbers match the barter convention (daily 80, weekly 150)
@@ -453,8 +452,6 @@ export function coerceCounterBooleans(state: {
 }
 
 const RENAMED_NPC: readonly (readonly [string, string])[] = [["瑪姆斯汀", "麥爾坎"]];
-// A gold row's pin id spells its NPC and item name, so a row rename moves the id
-// too. These are old app spellings, not client variants; map the exact pair.
 const RENAMED_SHOP_ROWS: readonly (readonly [string, string, string])[] = [
   ["任務佈告欄", "料理卷軸：蒸蛤蠣", "料理卷軸：蒸蛤蜊"],
 ];
@@ -1018,19 +1015,12 @@ export function migratePersisted(persisted: unknown, version: number): AppState 
     s.version = 23;
   }
   if (from < 24) {
-    // v23 → v24: the merchant 麥爾坎 is 瑪姆斯汀. The pin ids it derives move in
-    // remapRenamedPins; this step records the rename in the version chain.
     s.version = 24;
   }
   if (from < 25) {
-    // v24 → v25: the merchant 瑪姆斯汀 is 麥爾坎 again. The pin ids it derives
-    // move in remapRenamedPins; this step records the rename in the chain.
     s.version = 25;
   }
   if (from < 26) {
-    // v25 → v26: the 庫漢 quest-board scroll 蒸蛤蠣 is 蒸蛤蜊 in the client. The
-    // gold pin id it derives moves in remapRenamedPins; this step records the
-    // rename in the chain.
     s.version = 26;
   }
   // AFTER the steps, never before: the steps interpret their own booleans (v11
