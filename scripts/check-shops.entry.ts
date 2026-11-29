@@ -228,7 +228,7 @@ for (const t of townList) {
   const expected = new Set([
     "shop::任務佈告欄::料理卷軸：煎蛋",
     "shop::任務佈告欄::料理卷軸：蘋果汁",
-    "shop::任務佈告欄::料理卷軸：蒸蛤蠣",
+    "shop::任務佈告欄::料理卷軸：蒸蛤蜊",
     "shop::任務佈告欄::料理卷軸：烤整顆馬鈴薯",
     "shop::佛瑞哲::咖哩粉",
   ]);

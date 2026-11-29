@@ -60,7 +60,7 @@ import { PermissionCoachMark, type CoachMarkKind } from "@/components/Permission
 import { Tooltip } from "@/components/ui/tooltip";
 import { MaterialHoverCard } from "@/components/MaterialHoverCard";
 import { Cost } from "@/components/shop/Cost";
-import { dealTimes, displayName, limitDisplay, parseItemQty } from "@/lib/materials";
+import { dealTimes, displayName, limitDisplay, parseItemQty, scrollTarget } from "@/lib/materials";
 import { capGold } from "@/lib/shops";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -529,6 +529,7 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
   const isCustom = task.source === "custom";
   const isBarter = task.source === "barter";
   const isShop = task.source === "shop";
+  const scroll = isShop ? scrollTarget(task.shopMeta?.rawName ?? task.name) : null;
   // Both are NPC trades: portrait, town, limit counter. They differ in what the
   // body can say — a barter row has a give → get chain, a shop row has a price.
   const isTrade = isBarter || isShop;
@@ -687,8 +688,8 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
       {task.notes && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 italic break-words">📝 {task.notes}</p>}
     </div>
   ) : isShop ? (
-    // No MaterialHoverCard here on purpose: a gold purchase has no material
-    // chain to trace, so the row states the price and the limit instead.
+    // A gold purchase has no material chain, but a scroll's target does; the
+    // target line below carries the card.
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5 break-words">
         {!merchantless && (
@@ -697,17 +698,34 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
             <span className={cn(META_TOWN, "truncate")}>· {task.town}</span>
           </>
         )}
-        {/* Same as the barter branch: in a group the price leads and the cap trails. */}
-        {merchantless && task.shopMeta && (
+        {/* Same as the barter branch: in a group the price leads and the cap trails.
+            A scroll row moves both into the target line below. */}
+        {merchantless && !scroll && task.shopMeta && (
           <span className={cn(META_COST)}>
             <ShopPrice meta={task.shopMeta} cap={task.max} />
           </span>
         )}
-        {task.shopMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.shopMeta.limit)}</span> : null}
+        {!scroll && task.shopMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.shopMeta.limit)}</span> : null}
       </div>
-      {!merchantless && task.shopMeta && (
+      {!merchantless && !scroll && task.shopMeta && (
         <div className={cn("mt-0.5 break-words", META_COST)}>
           <ShopPrice meta={task.shopMeta} cap={task.max} />
+        </div>
+      )}
+      {scroll && (
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+          <span className="min-w-0 truncate text-muted-foreground">
+            {scroll.kind === "area" ? "區域：" : "委託："}
+            {scroll.kind === "area" ? scroll.target : (
+              <MaterialHoverCard give={scroll.target} get="" terse getless />
+            )}
+          </span>
+          {task.shopMeta && (
+            <span className="shrink-0 opacity-60">
+              <ShopPrice meta={task.shopMeta} />
+            </span>
+          )}
+          {task.shopMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.shopMeta.limit)}</span> : null}
         </div>
       )}
       {task.notes && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 italic break-words">📝 {task.notes}</p>}
@@ -964,6 +982,7 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
 
   const isBarter = task.source === "barter";
   const isShop = task.source === "shop";
+  const scroll = isShop ? scrollTarget(task.shopMeta?.rawName ?? task.name) : null;
   const isTrade = isBarter || isShop;
   // No "portrait is broken" flag on this row, unlike the mobile one: the
   // desktop portraits fall back through `ArtImg`, whose failure is terminal
@@ -1080,8 +1099,22 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
               </span>
               {task.barterMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.barterMeta.limit)}</span> : null}
             </div>
+          ) : scroll ? (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs min-w-0">
+              <span className="min-w-0 truncate text-muted-foreground">
+                {scroll.kind === "area" ? "區域：" : "委託："}
+                {scroll.kind === "area" ? scroll.target : (
+                  <MaterialHoverCard give={scroll.target} get="" terse getless />
+                )}
+              </span>
+              {task.shopMeta && (
+                <span className="shrink-0 opacity-60">
+                  <ShopPrice meta={task.shopMeta} />
+                </span>
+              )}
+              {task.shopMeta?.limit ? <span className={cn(META_LIMIT, "ml-auto")}>{limitDisplay(task.shopMeta.limit)}</span> : null}
+            </div>
           ) : (
-            // No hover card: a purchase has no material chain to trace.
             <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground min-w-0">
               <span className={cn("truncate", META_COST)}>
                 <ShopPrice meta={task.shopMeta} cap={task.max} />

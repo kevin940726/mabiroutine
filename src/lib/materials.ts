@@ -199,6 +199,16 @@ export function formatItemQty(name: string, qty: number): string {
   return qty > 1 ? `${name} ×${qty}` : name;
 }
 
+export type ScrollTarget = { prefix: string; target: string; kind: "item" | "area" };
+
+/** Split a quest-scroll name into its type prefix and what the quest asks for.
+ *  The four item scrolls name the item; 討伐 scrolls name an area. */
+export function scrollTarget(name: string): ScrollTarget | null {
+  const m = /^(料理卷軸|採集卷軸|採礦卷軸|製作卷軸|討伐卷軸)：(.*)$/.exec(name);
+  if (!m || !m[2]) return null;
+  return { prefix: `${m[1]}：`, target: m[2], kind: m[1] === "討伐卷軸" ? "area" : "item" };
+}
+
 /**
  * Parenthesis width and spacing for display: half-width `( )` with a thin space before an
  * opening paren, which is the form the data already carries, the form the icon files are

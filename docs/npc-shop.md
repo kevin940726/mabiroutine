@@ -584,29 +584,29 @@ counts if `shops.json` or `curatedOrder.ts` change, and do not propagate a new t
 into the measurements above. Measure them by having a script write a UTF-8 file rather
 than printing to the console (see the terminal trap in section 0).
 
-- `shops.json`: 468 rows, 60 NPCs, 10 towns. 245 gold (`kind` omitted), 223 barter.
-- 26 NPCs are barter-only, 26 are mixed, 8 are gold-only.
+- `shops.json`: 473 rows, 61 NPCs, 10 towns. 250 gold (`kind` omitted), 223 barter.
+- 26 NPCs are barter-only, 26 are mixed, 9 are gold-only.
 - Every barter row carries a stable `id` and a `priority`, and the loader
   composes its `give` / `get` / `limit` display text from cost, yield and cap.
   The hand-written strings inherited from `barter.json` were dropped 2026-11-25,
-  so the mechanics are the only copy and only the 245 gold rows need a `shop::`
+  so the mechanics are the only copy and only the 250 gold rows need a `shop::`
   pin id. The ids, tiers and order live on the options plus `curatedOrder.ts`.
 - **Zero** curated rows lack a shop entry, and zero shop barter rows lack their
   inline curation, in both directions. `test:shops` asserts it directly now
   (check 6): a barter leg missing an `id` or a `priority` fails, and the
   composed display text is checked against the structured mechanics so
   the formatter cannot drift from them.
-- All 245 gold rows are unique on `npc::name`; none has a null price. This is the
+- All 250 gold rows are unique on `npc::name`; none has a null price. This is the
   invariant that lets the pin id be `shop::<npc>::<name>`, and `test:shops`
   now enforces it (check 0b) instead of merely measuring it.
 - Three stocks are one purchase counter sold at two merchants (15 partner rows,
   declared with `pool`): 克雷格 draws on 伊文's 魔物討伐證明 stock, 黛蓮 on
   瓦爾特's 裝飾製作零件, and 唐娜 on 安黛莉's 聖水. A partner takes the owner's
   pin id, so one cap covers the pair and the task description names both sellers.
-- Pin counts: **all 468 rows pinnable, 453 distinct ids** — every barter row
+- Pin counts: **all 473 rows pinnable, 458 distinct ids** — every barter row
   carries an explicit option `id` and every gold row a `shop::` id, but the 15
   pooled partners (9 barter, 6 gold) take their owner's id, so the distinct count
-  is 453 rather than 468.
+  is 458 rather than 473.
 
 ---
 

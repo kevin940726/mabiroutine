@@ -343,7 +343,7 @@ export function seedMissingDefaultPins(serverFlat: Record<string, unknown>): str
 export const COUNTER_SANITY_MAX = 999;
 
 const initial: AppState = {
-  version: 25,
+  version: 26,
   characters: [defaultChar("角色 1")],
   activeCharId: "",
   accountValues: {},
@@ -453,44 +453,51 @@ export function coerceCounterBooleans(state: {
 }
 
 const RENAMED_NPC: readonly (readonly [string, string])[] = [["瑪姆斯汀", "麥爾坎"]];
+// A gold row's pin id spells its NPC and item name, so a row rename moves the id
+// too. These are old app spellings, not client variants; map the exact pair.
+const RENAMED_SHOP_ROWS: readonly (readonly [string, string, string])[] = [
+  ["任務佈告欄", "料理卷軸：蒸蛤蠣", "料理卷軸：蒸蛤蜊"],
+];
 
-function renameNpcPinId(id: string): string {
+function remapPinId(id: string): string {
   const pin = parseShopPinId(id);
   if (!pin) return id;
-  const to = RENAMED_NPC.find(([from]) => from === pin.npc)?.[1];
-  return to ? shopPinId(to, pin.name) : id;
+  const npc = RENAMED_NPC.find(([from]) => from === pin.npc)?.[1] ?? pin.npc;
+  const name =
+    RENAMED_SHOP_ROWS.find(([npcFrom, from]) => npcFrom === pin.npc && from === pin.name)?.[2] ?? pin.name;
+  return npc === pin.npc && name === pin.name ? id : shopPinId(npc, name);
 }
 
-function renameIdList(ids: unknown[]): string[] {
-  return [...new Set(ids.filter((x): x is string => typeof x === "string").map(renameNpcPinId))];
+function remapIdList(ids: unknown[]): string[] {
+  return [...new Set(ids.filter((x): x is string => typeof x === "string").map(remapPinId))];
 }
 
-function renameIdMapTargetWins<T>(rec: Record<string, T>): Record<string, T> {
+function remapIdMapTargetWins<T>(rec: Record<string, T>): Record<string, T> {
   const out: Record<string, T> = {};
   const entries = Object.entries(rec);
-  for (const [k, v] of entries) if (renameNpcPinId(k) === k) out[k] = v;
+  for (const [k, v] of entries) if (remapPinId(k) === k) out[k] = v;
   for (const [k, v] of entries) {
-    const nk = renameNpcPinId(k);
+    const nk = remapPinId(k);
     if (nk !== k && !(nk in out)) out[nk] = v;
   }
   return out;
 }
 
-function remapRenamedNpcPins(d: Partial<AppState>): void {
+function remapRenamedPins(d: Partial<AppState>): void {
   for (const c of Array.isArray(d.characters) ? d.characters : []) {
-    if (c.taskValues && typeof c.taskValues === "object") c.taskValues = renameIdMapTargetWins(c.taskValues);
-    if (Array.isArray(c.hiddenTaskIds)) c.hiddenTaskIds = renameIdList(c.hiddenTaskIds);
+    if (c.taskValues && typeof c.taskValues === "object") c.taskValues = remapIdMapTargetWins(c.taskValues);
+    if (Array.isArray(c.hiddenTaskIds)) c.hiddenTaskIds = remapIdList(c.hiddenTaskIds);
   }
-  if (d.accountValues && typeof d.accountValues === "object") d.accountValues = renameIdMapTargetWins(d.accountValues);
-  if (Array.isArray(d.barterPins)) d.barterPins = renameIdList(d.barterPins);
-  if (Array.isArray(d.barterCustomOrder)) d.barterCustomOrder = renameIdList(d.barterCustomOrder);
-  if (d.taskBuckets && typeof d.taskBuckets === "object") d.taskBuckets = renameIdMapTargetWins(d.taskBuckets);
+  if (d.accountValues && typeof d.accountValues === "object") d.accountValues = remapIdMapTargetWins(d.accountValues);
+  if (Array.isArray(d.barterPins)) d.barterPins = remapIdList(d.barterPins);
+  if (Array.isArray(d.barterCustomOrder)) d.barterCustomOrder = remapIdList(d.barterCustomOrder);
+  if (d.taskBuckets && typeof d.taskBuckets === "object") d.taskBuckets = remapIdMapTargetWins(d.taskBuckets);
   if (d.globalTaskOrder && typeof d.globalTaskOrder === "object") {
-    d.globalTaskOrder = renameIdMapTargetWins(d.globalTaskOrder);
+    d.globalTaskOrder = remapIdMapTargetWins(d.globalTaskOrder);
   }
-  if (Array.isArray(d.hiddenAccountTaskIds)) d.hiddenAccountTaskIds = renameIdList(d.hiddenAccountTaskIds);
-  if (Array.isArray(d.hourlyReminders)) d.hourlyReminders = renameIdList(d.hourlyReminders);
-  if (Array.isArray(d.purpleHoleReminders)) d.purpleHoleReminders = renameIdList(d.purpleHoleReminders);
+  if (Array.isArray(d.hiddenAccountTaskIds)) d.hiddenAccountTaskIds = remapIdList(d.hiddenAccountTaskIds);
+  if (Array.isArray(d.hourlyReminders)) d.hourlyReminders = remapIdList(d.hourlyReminders);
+  if (Array.isArray(d.purpleHoleReminders)) d.purpleHoleReminders = remapIdList(d.purpleHoleReminders);
 }
 
 // Backward-compat: fill structural defaults for data that bypassed migrate
@@ -498,7 +505,7 @@ function remapRenamedNpcPins(d: Partial<AppState>): void {
 // Runs on every load AND on import — migrate version steps run after this.
 function normalizePersisted(input: unknown): AppState {
   const d = (input ?? {}) as Partial<AppState>;
-  remapRenamedNpcPins(d);
+  remapRenamedPins(d);
   const chars = Array.isArray(d.characters) && d.characters.length > 0 ? d.characters : [defaultChar("角色 1")];
   for (const c of chars) {
     c.id = typeof c.id === "string" && c.id ? c.id : uid();
@@ -1012,13 +1019,19 @@ export function migratePersisted(persisted: unknown, version: number): AppState 
   }
   if (from < 24) {
     // v23 → v24: the merchant 麥爾坎 is 瑪姆斯汀. The pin ids it derives move in
-    // remapRenamedNpcPins; this step records the rename in the version chain.
+    // remapRenamedPins; this step records the rename in the version chain.
     s.version = 24;
   }
   if (from < 25) {
     // v24 → v25: the merchant 瑪姆斯汀 is 麥爾坎 again. The pin ids it derives
-    // move in remapRenamedNpcPins; this step records the rename in the chain.
+    // move in remapRenamedPins; this step records the rename in the chain.
     s.version = 25;
+  }
+  if (from < 26) {
+    // v25 → v26: the 庫漢 quest-board scroll 蒸蛤蠣 is 蒸蛤蜊 in the client. The
+    // gold pin id it derives moves in remapRenamedPins; this step records the
+    // rename in the chain.
+    s.version = 26;
   }
   // AFTER the steps, never before: the steps interpret their own booleans (v11
   // reads tower: true as 20), so an ingest coercion running first would eat the
@@ -1576,7 +1589,7 @@ export const useAppStore = create<Store>()(
     {
       name: "mabiroutine:v2",
       storage: createJSONStorage(() => idleStorage),
-      version: 25,
+      version: 26,
       migrate: (persisted: unknown, version: number) => migratePersisted(persisted, version),
       // `merge` runs on EVERY rehydration, where `migrate` runs only when the
       // stored version differs from the configured one. That difference is the

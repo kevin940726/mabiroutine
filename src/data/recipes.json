@@ -1230,6 +1230,94 @@
    }
   ]
  },
+ "煎蛋": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "食物製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "雞蛋",
+      "qty": 1
+     },
+     {
+      "name": "鹽",
+      "qty": 1
+     }
+    ]
+   }
+  ]
+ },
+ "烤整顆馬鈴薯": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "食物製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "馬鈴薯",
+      "qty": 4
+     },
+     {
+      "name": "藥草",
+      "qty": 2
+     },
+     {
+      "name": "糖",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
+ "皮甲靴S": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "防具製作台",
+    "level": "2",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "高級皮革",
+      "qty": 3
+     },
+     {
+      "name": "鋼錠",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
+ "戰鬥服鞋子S": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "防具製作台",
+    "level": "2",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "高級布料",
+      "qty": 3
+     },
+     {
+      "name": "鋼錠",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
  "薰衣草花": {
   "verified": "tw",
   "routes": [

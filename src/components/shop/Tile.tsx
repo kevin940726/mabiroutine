@@ -45,7 +45,8 @@
 //      name never reaches. 20px left clears the 4px priority stripe, 16px right and
 //      bottom match each other.
 import { cn } from "@/lib/utils";
-import { displayName, parseItemQty } from "@/lib/materials";
+import { displayName, parseItemQty, scrollTarget } from "@/lib/materials";
+import { MaterialHoverCard } from "@/components/MaterialHoverCard";
 import { Cost } from "./Cost";
 import { ItemIcon } from "./ItemIcon";
 import { NpcFace } from "./NpcFace";
@@ -187,6 +188,7 @@ export function Tile({
   // `...%EF%BC%883%E7%B4%9A%EF%BC%89.webp` against a half-width `(3級)` on disk). The
   // count still comes from the title, since that is where the yield lives on both paths.
   const { name, qty } = parseItemQty(item.title);
+  const scroll = scrollTarget(name);
   return (
     <div
       data-shop-tile
@@ -260,7 +262,16 @@ export function Tile({
             phones, where `max-sm:` reserves unconditionally: at two ~158px columns
             even medium names wrap, so the same misalignment the 4-column gate fixes
             shows up between one-line and two-line neighbours. */}
-        <p className="line-clamp-2 text-center text-[13px] font-semibold leading-snug text-muted-foreground max-sm:min-h-[2lh] @min-[880px]:min-h-[2lh]">{name}</p>
+        <p className="line-clamp-2 text-center text-[13px] font-semibold leading-snug text-muted-foreground max-sm:min-h-[2lh] @min-[880px]:min-h-[2lh]">
+          {scroll && scroll.kind === "item" ? (
+            <>
+              {scroll.prefix}
+              <MaterialHoverCard give={scroll.target} get="" terse getless />
+            </>
+          ) : (
+            name
+          )}
+        </p>
 
         {/* The art, and the tile's subject. `self-center` is required: as a flex
             column child the frame shrinks to its 72px and sits at the left content

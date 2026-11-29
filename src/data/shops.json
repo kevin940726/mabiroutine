@@ -4199,6 +4199,66 @@
               "priority": "situational"
             }
           ]
+        },
+        {
+          "name": "任務佈告欄",
+          "items": [
+            {
+              "name": "討伐卷軸：山米爾平原",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "採集卷軸：稻米",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "採集卷軸：南瓜",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：皮甲靴S",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：戰鬥服鞋子S",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            }
+          ]
         }
       ]
     },
@@ -4714,7 +4774,7 @@
               }
             },
             {
-              "name": "料理卷軸：蒸蛤蠣",
+              "name": "料理卷軸：蒸蛤蜊",
               "icon": "任務卷軸",
               "priority": "extra",
               "cost": {
