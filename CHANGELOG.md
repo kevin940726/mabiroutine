@@ -9,6 +9,7 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 - Quest-board scrolls now show what their quest asks for, and the target opens the material card in both the shop and the tracker.
 
 ### Fixes
+- Material cards now use an ingredient's craft recipe instead of a high-priority barter or shop.
 - The 蒸蛤蠣 quest-board row now uses the client's 蒸蛤蜊 spelling, and saved pins follow.
 - The material card now has recipes for 煎蛋, 烤整顆馬鈴薯, 皮甲靴S and 戰鬥服鞋子S.
 

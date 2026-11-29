@@ -336,11 +336,10 @@ export function routeLabel(r: RecipeRoute): string {
 // One assumed source per ingredient, no user planning: cheapest wins with a
 // fixed kind rank; same-cost ties (shops, gather stations) show together.
 // Rank: gather (all) > free-craft (make whose components all bottom out at
-// gather) > barter must/extra/untracked (untracked counts as extra — only
-// explicitly once/situational demote) > shop (all) > craft-fallback (make it
-// yourself from bought mats beats one-shot sources: repeatable) >
-// quest/drop/disassemble > barter once/situational. Barter ties: priority
-// first, then earliest curated row.
+// gather) > craft (any make with components) > barter must/extra/untracked
+// (untracked counts as extra — only explicitly once/situational demote) >
+// shop (all) > quest/drop/disassemble > barter once/situational. Barter ties:
+// priority first, then earliest curated row.
 
 export type AssumedLeaf =
   | { kind: "terminal"; routes: RecipeRoute[] }
@@ -395,12 +394,12 @@ export function assumeLeaf(name: string, seen: Set<string> = new Set()): Assumed
   if (makes.some((m) => (m.components ?? []).every((c) => bottomsAtGather(c.name, new Set([name]))))) {
     return { kind: "craft", route: assumedMake(name)! };
   }
+  if (makes.length > 0) return { kind: "craft", route: assumedMake(name)! };
   const barters = routes.filter((r) => r.kind === "barter");
   const hi = barters.filter((r) => (barterStanding(name, r.npc)?.rank ?? PRIORITY_RANK.extra) >= PRIORITY_RANK.extra);
   if (hi.length > 0) return { kind: "terminal", routes: [bestBarter(name, hi)] };
   const shops = routes.filter((r) => r.kind === "shop");
   if (shops.length > 0) return { kind: "terminal", routes: shops };
-  if (makes.length > 0) return { kind: "craft", route: assumedMake(name)! };
   const rest = routes.filter((r) => r.kind === "quest" || r.kind === "drop" || r.kind === "disassemble");
   if (rest.length > 0) return { kind: "terminal", routes: [rest[0]] };
   if (barters.length > 0) return { kind: "terminal", routes: [bestBarter(name, barters)] };
