@@ -4,6 +4,12 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-11-30 — Stale-hash art fallback
+<!-- whats-new: none -->
+
+### Chores
+- The `/art/` stale-hash rewrite now captures the name and hash in separate groups, so an old tab gets the plain compat art instead of a 404.
+
 ## 2026-11-30 — Content-addressed art
 <!-- whats-new: none -->
 

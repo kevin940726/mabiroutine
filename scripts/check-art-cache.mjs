@@ -48,12 +48,12 @@ function check(root, quiet = false) {
   expectHeader("/npc/(.*)", PLAIN_HEADER);
 
   const rewrites = vercel.rewrites ?? [];
-  const itemRewrite = rewrites.find((r) => r.source === "/art/items/(.*)\\.[a-f0-9]{12}\\.webp");
-  const npcRewrite = rewrites.find((r) => r.source === "/art/npc/(.*)\\.[a-f0-9]{12}\\.webp");
+  const itemRewrite = rewrites.find((r) => r.source === "/art/items/(.*)\\.([a-f0-9]{12})\\.webp");
+  const npcRewrite = rewrites.find((r) => r.source === "/art/npc/(.*)\\.([a-f0-9]{12})\\.webp");
   if (itemRewrite?.destination === "/items/$1.webp") ok("item stale-hash rewrite -> /items/$1.webp");
-  else fail(`item stale-hash rewrite: got ${JSON.stringify(itemRewrite)}, want source /art/items/(.*)\\.[a-f0-9]{12}\\.webp -> /items/$1.webp`);
+  else fail(`item stale-hash rewrite: got ${JSON.stringify(itemRewrite)}, want source /art/items/(.*)\\.([a-f0-9]{12})\\.webp -> /items/$1.webp`);
   if (npcRewrite?.destination === "/npc/$1.webp") ok("npc stale-hash rewrite -> /npc/$1.webp");
-  else fail(`npc stale-hash rewrite: got ${JSON.stringify(npcRewrite)}, want source /art/npc/(.*)\\.[a-f0-9]{12}\\.webp -> /npc/$1.webp`);
+  else fail(`npc stale-hash rewrite: got ${JSON.stringify(npcRewrite)}, want source /art/npc/(.*)\\.([a-f0-9]{12})\\.webp -> /npc/$1.webp`);
 
   const idx = (re) => {
     const m = vite.match(re);

@@ -4,8 +4,8 @@
     { "source": "/index.html", "destination": "/", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/art/items/(.*)\\.[a-f0-9]{12}\\.webp", "destination": "/items/$1.webp" },
-    { "source": "/art/npc/(.*)\\.[a-f0-9]{12}\\.webp", "destination": "/npc/$1.webp" }
+    { "source": "/art/items/(.*)\\.([a-f0-9]{12})\\.webp", "destination": "/items/$1.webp" },
+    { "source": "/art/npc/(.*)\\.([a-f0-9]{12})\\.webp", "destination": "/npc/$1.webp" }
   ],
   "headers": [
     {
