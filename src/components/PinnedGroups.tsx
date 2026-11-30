@@ -34,6 +34,7 @@ import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { bandId } from "@/lib/dragRules";
 import { celebrateAfterWrite, controlPoint } from "@/lib/confetti";
 import { capGold, merchantKey, shopNpcIcon } from "@/lib/shops";
+import { npcIconPath } from "@/lib/npcIcon";
 import { CSS } from "@dnd-kit/utilities";
 import { useAppStore, canonicalBarterOrder } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -300,28 +301,29 @@ function Group({
   // appended there lands at the bottom-left, orphaned from the name it belongs to —
   // while every mobile row puts its face beside the title. Same node, two homes, so
   // the two variants cannot drift the way the shell did (see rowStyle.ts).
-  const portrait = (
+  const groupNpc = rows.find((r) => r.task.npc)?.task.npc;
+  const groupTown = rows.find((r) => r.task.npc)?.task.town;
+  const portraitSrc = groupNpc ? (shopNpcIcon(groupNpc, groupTown ?? "") ?? npcIconPath(groupNpc)) : null;
+  const portrait = portraitSrc ? (
     <img
-      src={shopNpcIcon(title, town ?? "") ?? `/npc/${encodeURIComponent(title)}.webp`}
+      src={portraitSrc}
       alt=""
       aria-hidden
       loading="lazy"
       onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
       className={isMobile ? PFP_MOBILE : PFP_DESKTOP}
     />
-  );
+  ) : null;
   // The merchant with no counterpart: pins grouped under "其他" have no npc, so
   // there is no shop section to land on and the face stays inert. A real group
   // deep-links to its NPC shop and flashes EVERY child at once (see flashTiles):
   // one section, one timer, no per-child state to track.
-  const groupNpc = rows.find((r) => r.task.npc)?.task.npc;
-  const groupTown = rows.find((r) => r.task.npc)?.task.town;
   // Above the full-row overlay: every real control rides z-20 over its z-10
   // (grip, eye, strip, tile), and this one must too — without it pointer taps
   // land on the overlay and merely toggle the group. `pointer-events-auto` for
   // the mobile home, which sits inside the pointer-events-none body wrapper.
   const face =
-    onViewInShop && groupNpc ? (
+    onViewInShop && groupNpc && portrait ? (
       <button
         type="button"
         onClick={() => onViewInShop(groupNpc, groupTown, rows.map((r) => r.task.id))}

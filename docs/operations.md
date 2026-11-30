@@ -35,10 +35,12 @@ against Hobby's first-unit allowances:
 | Fast Data Transfer | ~139 MB/day | 100 GB/month | ~25x |
 | Function invocations | ~4.8k/day | 1,000,000/month | ~7x |
 
-Deploys are the other line item, and they are cheap since art got a real browser
-cache lifetime: the last measured wave was ~150 requests across 24 online
-clients, where the hour before that change was ~25,000. The other eight projects
-on the team share the same budget and cost ~52k/month together.
+Deploys are the other line item, and they are cheap since art moved to
+content-addressed URLs: a deploy only fetches the changed art, and the one-time
+first deploy with `/art/` adds about one day of art (~7-13k) across devices. The
+last measured shell wave was ~150 requests across 24 online clients, where the
+hour before the 1-day header was ~25,000. The other eight projects on the team
+share the same budget and cost ~52k/month together.
 
 So the app should run on Hobby comfortably, with the caveat that edge requests
 are the cap that matters and the one to watch: the dashboard usage page shows the
@@ -465,7 +467,7 @@ pageviews stopped exactly at the block.
 2. **Ship the shim before the fix** when a deploy renamed or deleted a URL that live clients still reference: restoring the old path (e.g. `public/npc/placeholder.png`) ends a loop in tabs you cannot reload. The code fix alone never reaches an already-open tab.
 3. Ship the fix and its gate in the same push (`test:fallbacks`, `test:budget`), changelog entry included, saying what the meter cost.
 4. Only then decide the plan: upgrading lifts the block, waiting ~30 days lets the window roll off. Upgrading does NOT deploy work a blocked push parked (ours produced no deployment at all until the upgrade landed).
-5. After the block lifts, deploy and verify by observation: the shim returns 200, art carries `max-age=86400`, and the served `/sw.js` contains the budget guard ahead of its first route.
+5. After the block lifts, deploy and verify by observation: the shim returns 200, `/art/` carries `max-age=31536000, immutable` (the plain `/items/` and `/npc/` compat paths still carry `max-age=86400`), a stale `/art/` hash still returns 200 through the rewrite, and the served `/sw.js` contains the budget guard ahead of its first route.
 6. Watch the daily total, not hourly noise, and expect a deploy wave (25k requests in the hour before the art cache headers existed, far less now).
 
 Two facts that cost time: the metrics pipeline lags a few minutes, so the newest

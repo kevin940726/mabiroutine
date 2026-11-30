@@ -34,7 +34,9 @@ pnpm dev:api          # vercel dev + Vite on :52608, API routes live
 `pnpm dev` is plain Vite on **:5173** (UI only — `/api/*` 404s); `pnpm dev:api`
 serves the same UI through `vercel dev` on **:52608** with serverless functions
 attached. If sync behaves differently between the two, you're probably hitting the
-missing-API case — switch to `dev:api`.
+missing-API case — switch to `dev:api`. Both scripts run
+`node scripts/art-manifest.mjs --write` first, which creates `public/art/`; a bare
+`vite` has no hashed art and every icon falls to the placeholder.
 
 Those two ports are the ones to assume when something is already listening: the
 user starts them, and `:5173` belongs to the MAIN worktree — a second worktree's
@@ -233,16 +235,21 @@ in the browser, which is why the gate exists. `test:seo` also runs
 `scripts/check-seo-sabotage.mjs`, which applies 23 mutations to a temp copy and
 requires every one to go red: the gate's own proof runs before a push, the same
 way `test:prepush` pins the pre-push gate.
-Icon rule: `pnpm test:icons` after touching `src/lib/itemIcon.ts` or the item
-data (the emitted path per name shape — `+` → `%2B`, literal `(3級)` parens, CJK
-→ percent-encoded). The encoding has a silent failure mode in two directions, so
-it is pinned rather than left to a comment; see `docs/item-icons.md`.
+Icon rule: `pnpm test:icons` after touching `src/lib/itemIcon.ts`,
+`src/lib/npcIcon.ts`, `src/lib/currency.ts`, `public/items/**`, `public/npc/**`,
+`scripts/art-manifest.mjs`, `src/data/artManifest.generated.json`, or the item
+data. It checks the manifest's freshness and its sabotage case, that every current
+art name resolves, and the emitted path per name shape (`+` → `%2B`, literal
+`(3級)` parens, CJK → percent-encoded). The encoding has a silent failure mode in
+two directions, so it is pinned rather than left to a comment; see
+`docs/item-icons.md`.
 Fallback rule: `pnpm test:fallbacks` after touching any art `<img>`, its
 fallback, or an art path. It fails on ANY `src` assignment under `src/`, `api/`
 or `workers/` (the unbounded-retry shape that drained the account's edge
 requests on 2026-10-12: an assignment to a URL that is missing re-enters the
 handler), on an NPC `shops.json` names without a portrait, on a hardcoded
-`/npc/` or `/items/` filename with no file on disk, and on the
+`/npc/` or `/items/` filename with no file on disk, on a `/npc/`, `/items/` or
+`/art/` template-literal URL outside `itemIcon.ts` / `npcIcon.ts`, and on the
 `public/npc/placeholder.png` shim missing or untracked by git; see
 `docs/item-icons.md`.
 Purple rule: `pnpm test:purple` after touching `src/lib/purpleHole.ts`, the
@@ -257,15 +264,19 @@ Worker: the pre-rule worker parses them away on publish and on every resolve,
 so a correction published early is erased while the CLI reports success; see
 `docs/operations.md` §6.
 Budget rule: `pnpm test:budget` after touching `public/sw-budget.js`,
-`scripts/inline-sw.mjs`, the workbox `runtimeCaching` config, or anything that
-changes what the Service Worker intercepts. It runs the real worker script in a
-vm realm and asserts the guard's contract (never intercepts below the tiers,
-trips where it says, and past a trip gives every same-origin class a real or
-retryable answer: `/api/` 429, navigations from the preload or pages cache else
-the network, images from cache else a pixel, everything else from cache else a
-503, with cross-origin untouched). The guard's load order is load-bearing: its
-listener must register before the generated `registerRoute` calls, so
-`scripts/inline-sw.mjs` prepends it and fails the build if the guard is missing
+`scripts/inline-sw.mjs`, `scripts/check-art-cache.mjs`, `vercel.json`'s `/art/`
+header or rewrites, the workbox `runtimeCaching` config, or anything that
+changes what the Service Worker intercepts. It also runs the art-cache contract:
+`/art/` immutable, the two stale-hash rewrites, the placeholder and `/art/`
+routes before `/npc/`, `CacheFirst` with `cacheableResponse`, plus a sabotage
+case for each. Then it runs the real worker script in a vm realm and asserts the
+guard's contract (never intercepts below the tiers, trips where it says, and past
+a trip gives every same-origin class a real or retryable answer: `/api/` 429,
+navigations from the preload or pages cache else the network, images from cache
+else a pixel, everything else from cache else a 503, with cross-origin
+untouched). The guard's load order is load-bearing: its listener must register
+before the generated `registerRoute` calls, so `scripts/inline-sw.mjs` prepends
+it and fails the build if the guard is missing
 or lands after the first route. A change that moves the guard into a route, or
 into a generated worker that registers routes first, silently hands the fetch
 event back to Workbox and disarms the guard. It also

@@ -17,6 +17,8 @@ import path from "node:path";
 
 const outFile = path.resolve("node_modules/.cache/check-item-icons.mjs"); // gitignored via node_modules
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
+execFileSync(process.execPath, ["scripts/art-manifest.mjs", "--check"], { stdio: "inherit" });
+execFileSync(process.execPath, ["scripts/art-manifest.mjs", "--sabotage"], { stdio: "inherit" });
 buildSync({
   entryPoints: ["scripts/check-item-icons.entry.ts"],
   bundle: true,

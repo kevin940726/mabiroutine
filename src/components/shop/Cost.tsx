@@ -1,12 +1,6 @@
 import { displayName } from "@/lib/materials";
+import { CURRENCY_ART } from "@/lib/currency";
 import { ItemIcon } from "./ItemIcon";
-
-const CURRENCY_ART: Record<string, string> = {
-  gold: "金幣",
-  喵幣: "喵幣",
-  愛心幣: "愛心幣",
-  魔物討伐證明: "魔物討伐證明",
-};
 
 /** A price, as the shop shows it.
  *

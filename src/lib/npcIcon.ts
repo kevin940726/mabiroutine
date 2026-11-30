@@ -1,3 +1,5 @@
+import art from "@/data/artManifest.generated.json";
+
 // NPC portrait: an NPC name → the public path of its portrait.
 //
 // The twin of `lib/itemIcon.ts`, and for the same reason: four surfaces ask the
@@ -18,9 +20,13 @@
 // The name is taken as the DATA spells it, exactly like item art. Trimming is
 // the only normalization: `encodeURIComponent` keeps `(` and `)` literal and
 // percent-encodes `+`, which is the spelling Vercel resolves (see
-// `lib/itemIcon.ts` for the measurements).
+// `lib/itemIcon.ts` for the measurements). A name with no manifest entry returns
+// null; each caller keeps its own designed fallback (the initial letter, a hidden
+// face, or `task.icon`), and `ArtImg` still uses the placeholder for a stale hash.
 export const NPC_PLACEHOLDER_SRC = "/npc/placeholder.webp";
 
-export function npcIconPath(name: string): string {
-  return `/npc/${encodeURIComponent(name.trim())}.webp`;
+export function npcIconPath(name: string): string | null {
+  const trimmed = name.trim();
+  const hash = (art.npcs as Record<string, string>)[trimmed];
+  return hash ? `/art/npc/${encodeURIComponent(trimmed)}.${hash}.webp` : null;
 }

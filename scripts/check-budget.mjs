@@ -20,9 +20,15 @@
  * generated worker still routes and renders is separate: see
  * docs/operations.md §7.
  */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+
+// The art cache is the other half of the request budget: the header, the
+// stale-hash rewrites, and the CacheFirst routes. Its own script carries the
+// sabotage proof, so the gate stays `test:budget` and the check-all count stays 19.
+execFileSync(process.execPath, ["scripts/check-art-cache.mjs"], { stdio: "inherit" });
 
 let bad = 0;
 const ok = (msg) => console.log(`ok: ${msg}`);

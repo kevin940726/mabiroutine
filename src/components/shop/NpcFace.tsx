@@ -17,7 +17,7 @@ import { npcIconPath } from "@/lib/npcIcon";
 export function NpcFace({ npc, town, size = "size-10" }: { npc: string; town?: string; size?: string }) {
   const [failed, setFailed] = useState(false);
   const src = (town && shopNpcIcon(npc, town)) || npcIconPath(npc);
-  if (failed) {
+  if (!src || failed) {
     return <span className={cn("grid shrink-0 place-items-center rounded-full border bg-muted text-sm font-semibold", size)}>{npc.slice(0, 1)}</span>;
   }
   return (

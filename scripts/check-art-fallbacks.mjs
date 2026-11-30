@@ -116,6 +116,27 @@ for (const file of appFiles) {
 if (badLiterals.length) badLiterals.forEach(fail);
 else ok(`all ${literals} hardcoded art filenames in ${ROOTS.join("/, ")}/ resolve to files`);
 
+// --- R5: no hand-built art URLs outside the two builders ---------------------
+// R3 skips template literals, which is exactly the shape that drifted twice
+// (TaskRow's mobile portraits, PinnedGroups's parent face). The two builders own
+// the URL; everything else calls them. The `%2B` rewrite and the manifest map are
+// the reasons a second builder is a silent miss, not a style nit.
+const BUILDERS = new Set(["src/lib/itemIcon.ts", "src/lib/npcIcon.ts"]);
+const TEMPLATE = /`(?:\/npc\/|\/items\/|\/art\/)\$\{/g;
+const handBuilt = [];
+for (const file of appFiles) {
+  const rel = file.split(path.sep).join("/");
+  if (BUILDERS.has(rel)) continue;
+  const text = fs.readFileSync(file, "utf8");
+  for (const m of text.matchAll(TEMPLATE)) {
+    handBuilt.push(
+      `${file}:${lineOf(text, m.index)} builds an art URL by hand — use itemIconPath/npcIconPath (the 2026-10-12 rule).`
+    );
+  }
+}
+if (handBuilt.length) handBuilt.forEach(fail);
+else ok(`no hand-built art URL outside ${[...BUILDERS].join(", ")}`);
+
 // --- R4: the pre-rename compat shim must stay, and must SHIP -----------------
 // `/npc/placeholder.png` was deleted by the WebP rename while pre-rename
 // clients were still falling back to it. It is kept as a shim so those clients

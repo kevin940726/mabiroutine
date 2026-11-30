@@ -3,9 +3,19 @@
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true }
   ],
+  "rewrites": [
+    { "source": "/art/items/(.*)\\.[a-f0-9]{12}\\.webp", "destination": "/items/$1.webp" },
+    { "source": "/art/npc/(.*)\\.[a-f0-9]{12}\\.webp", "destination": "/npc/$1.webp" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/art/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

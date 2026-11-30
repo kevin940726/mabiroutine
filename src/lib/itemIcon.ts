@@ -1,3 +1,5 @@
+import art from "@/data/artManifest.generated.json";
+
 // Item art: an item name → the public path of its icon.
 //
 // One function, because four surfaces ask the same question (the shop tile, the
@@ -19,12 +21,16 @@
 // remember this. Same rule materials.ts states for the route table: transform at the
 // render expression, never a string about to be looked up.
 //
-// EXISTENCE IS NOT CHECKED HERE. The set of icons is expected to lag the data (art is
-// dropped in by hand), so "no art yet" is a normal state rather than an error. The name
-// is turned into a URL and the `<img>` reports absence through `onError`, exactly as
-// `/npc/<name>.webp` has always worked (NpcFace.tsx:11-25) — there is no runtime manifest
-// on either side, and the browser cannot stat a file before requesting it. Every caller
-// therefore needs a DESIGNED fallback; see `ItemIcon`.
+// EXISTENCE: `artManifest.generated.json` maps every current art name to a content
+// hash, and `test:icons` requires every shops/recipes art name to have an entry. A
+// miss here means a persisted or custom name the current data no longer carries; it
+// returns null and `ItemIcon` draws its CSS placeholder without spending a request.
+// `onError` stays for a stale hashed URL (an old tab against a newer deploy).
+
+/** The public path for an item's hashed icon. `hash` is the manifest value. */
+export function itemArtUrl(name: string, hash: string): string {
+  return `/art/items/${encodeURIComponent(name)}.${hash}.webp`;
+}
 
 /** The public path for an item's icon.
  *
@@ -47,8 +53,9 @@ export function itemIconPath(name: string | undefined | null): string | null {
   // static layer is the outlier, leaving `%2B` encoded so the SPA fallback
   // answers `index.html` at 200 with a `text/html` content type and the `<img>`
   // fails to DECODE rather than 404. `vite.config.ts` therefore rewrites `%2B`
-  // to `+` for `/items/` in dev only, so both environments resolve the same
-  // URL. The five files (布料+, 皮革+, 高級布料+, 高級木材+, 高級生皮+) keep
-  // their literal `+` on disk; only the URL spelling is encoded.
-  return `/items/${encodeURIComponent(trimmed)}.webp`;
+  // to `+` for `/items/` and `/art/` in dev only, so both environments resolve
+  // the same URL. The `+`-named items (14 today) keep their literal `+` on disk;
+  // only the URL spelling is encoded. The manifest is the authority for the set.
+  const hash = (art.items as Record<string, string>)[trimmed];
+  return hash ? itemArtUrl(trimmed, hash) : null;
 }

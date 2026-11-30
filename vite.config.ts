@@ -11,14 +11,15 @@ export default defineConfig({
     // (Vercel 404s a literal `+`, normalizing it to a space — measured against
     // the PR preview), but Vite's dev static layer does not decode `%2B` and
     // answers the SPA fallback, so the encoded path silently misses in dev too.
-    // Rewrite `%2B` back to `+` before the static middleware so dev resolves the
-    // same URL production does and the app can stay server-agnostic. This hook
-    // is dev-only, so builds are untouched.
+    // The content-addressed copies under `public/art/` have the same filename
+    // shape. Rewrite `%2B` back to `+` before the static middleware so dev
+    // resolves the same URL production does and the app can stay server-agnostic.
+    // This hook is dev-only, so builds are untouched.
     {
-      name: 'decode-encoded-plus-in-item-paths',
+      name: 'decode-encoded-plus-in-art-paths',
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
-          if (req.url?.startsWith('/items/')) req.url = req.url.replace(/%2B/gi, '+')
+          if (req.url?.startsWith('/items/') || req.url?.startsWith('/art/')) req.url = req.url.replace(/%2B/gi, '+')
           next()
         })
       },
@@ -98,6 +99,29 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),
             handler: 'CacheFirst',
             options: { cacheName: 'hashed-assets' },
+          },
+          {
+            // The fallback portrait itself: without this the /npc/ SWR route
+            // refetches it per view.
+            urlPattern: ({ url }) => url.pathname === '/npc/placeholder.webp',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'art-placeholder',
+              expiration: { maxEntries: 2, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Content-addressed art: a changed file is a new URL, so an entry
+            // can never be stale. A 404/5xx must not be cached under a
+            // permanent URL, hence cacheableResponse.
+            urlPattern: ({ url }) => url.pathname.startsWith('/art/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'art-hashed',
+              expiration: { maxEntries: 600, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [0, 200] },
+            },
           },
           {
             // NPC art: big, immutable-ish — instant render, refresh behind.

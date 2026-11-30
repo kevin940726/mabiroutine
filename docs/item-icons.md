@@ -1,16 +1,23 @@
 # Item icons
 
 Item art lives in `public/items/`, one file per item named after its Traditional
-Chinese item name: `public/items/鹽.webp`. There is no manifest to update — the
-filename is the lookup. The art is 128×128 WebP with transparency kept.
+Chinese item name: `public/items/鹽.webp`. The art is 128×128 WebP with
+transparency kept.
+
+`src/data/artManifest.generated.json` maps every art name to a content hash, and
+`scripts/art-manifest.mjs` copies each file to `public/art/items/<name>.<hash>.webp`
+for the immutable request path. Both are generated: never hand-edit the JSON or the
+`public/art/` copies. The plain `public/items/<name>.webp` files stay as the compat
+layer for already-open tabs.
 
 ## Resolving a name to a path
 
-Two modules own this, and nothing else should build an `/items/` URL by hand:
+Two modules own this, and nothing else should build an `/items/` or `/art/` URL by hand:
 
-- `src/lib/itemIcon.ts` — `itemIconPath(name)` → `/items/<percent-encoded>.webp`,
-  or `null` for an empty name. It also exports `stripQty`, because the tile and row
-  strings carry the yield inline (`聖水 ×10`) and that suffix is in no filename.
+- `src/lib/itemIcon.ts` — `itemIconPath(name)` → `/art/items/<name>.<hash>.webp`
+  for a manifest hit, or `null` for an empty or unknown name. It also exports
+  `itemArtUrl` and `stripQty`, because the tile and row strings carry the yield
+  inline (`聖水 ×10`) and that suffix is in no filename.
 - `src/components/shop/ItemIcon.tsx` — the component: a fixed frame, the art, a
   count on the frame's bottom-right, and a designed placeholder when art is absent.
 
@@ -50,12 +57,10 @@ display one, rather than by remembering not to fold:
 
 `itemIconPath` percent-encodes the name, and `encodeURIComponent` escapes `+` as
 `%2B`. That is the form the URL must carry, and production is the authority: Vercel
-resolves `%2B` to `public/items/皮革+.webp`, and a literal `+` in the path does not
-resolve (404; measured against the deployed preview, 2026-10-02, along with `%20`,
-which also 404s). Names
-that carry one — including `布料+`, `皮革+`, `高級布料+`, `高級木材+`, `高級生皮+`,
-`最高級生皮+` and `裝飾製作零件+` — all
-go out as `%2B`.
+resolves `%2B` to the file, and a literal `+` in the path does not resolve (404;
+measured against the deployed preview, 2026-10-02, along with `%20`, which also
+404s). The `+`-named items (14 today; the manifest is the authority) all go out as
+`%2B`, at `/art/items/<name>.<hash>.webp`.
 
 The parens are the opposite case. `(` and `)` are RFC 3986 sub-delims like `+`, but
 unlike `+` the servers
@@ -72,15 +77,17 @@ stays server-agnostic and the files keep their literal `+` on disk; only the URL
 spelling is encoded.
 
 Both traps share the failure mode worth remembering on this page: **the miss is
-silent.** There is no manifest, so a wrong name is discovered only by the request
-failing, and the two environments fail differently — Vite's dev server returns the
-app's own HTML at 200, production 404s. Either way the browser learns it from the
-`<img>`, not from a check the app can run.
+silent.** The manifest turns a current-data miss into a gate failure (`pnpm
+test:icons` requires every shops/recipes art name to have an entry); a persisted
+pin whose name the current data no longer carries still falls to the placeholder,
+with no request. Vite's dev server and production still fail differently for a
+URL that has gone stale: Vite answers the app's own HTML at 200, production 404s.
 
 ## Art coverage
 
-The set lags the data, so `ItemIcon` ALWAYS renders a frame and swaps only the
-contents: the art, or a quiet dashed placeholder box. A tile with art and one
+The set can still lag the data for a persisted or custom name, so `ItemIcon`
+ALWAYS renders a frame and swaps only the contents: the art, or a quiet dashed
+placeholder box. A tile with art and one
 without must keep the same height, or the grid's row alignment breaks — the same
 invariant that made a conditional verdict row pull two tiles up 23px once. The grid
 does not hide a violation: it lays its tiles out with `items-start`, so a tile is its
@@ -91,15 +98,19 @@ of being stretched to look right. The fixed frame is what keeps the heights equa
 2026-10-21 and their files landed the same day, straight from the catalog source.
 The 2026-11-25 艾明馬夏 import and the six refreshed merchants with new stock
 added 94 names; their files landed from the same client extraction (128×128 WebP,
-quality 85, method 6), so the placeholder is again only the designed fallback for
-the next name a data update adds before its capture.
+quality 85, method 6). The coverage gate now keeps that true: a data update that
+adds a name without art fails `test:icons`, and the placeholder is only for a
+persisted or custom name the current data no longer carries.
 
 Counted over the names themselves: `items[].name` is fewer names than rows once an
 option's `icon` override collapses rows onto a shared file (the quest-board scrolls
 all use `任務卷軸`), the barter legs add the give/get names the loader composes from
 cost and yield, and the breakdown adds every recipe result and component, with the
-` ×N` suffix stripped as `parseItemQty` does. The directory also holds spare art, so
-its 348 files are not the same set as those 340 names.
+` ×N` suffix stripped as `parseItemQty` does. The coverage gate in `test:icons`
+applies the same rule (`item.icon ?? item.name`, `CURRENCY_ART[currency]` for the
+four art currencies, recipe keys and components) and reports 339 distinct art names
+today; the directory's 348 files also hold spare art and overrides, so the two
+counts are not the same set.
 
 One lookup is not an item name at all: `public/items/金幣.webp` is the
 coin a gold PRICE is drawn with (`Cost` in `src/components/shop/Cost.tsx`). It lives
@@ -116,11 +127,10 @@ The three `(3級)` blueprints were the leftover end of the raw-name trap above: 
 data spells them with half-width parens like the nine that DO have files, so they
 were simply absent rather than mismatched. They have files now.
 
-There is no runtime existence check beyond the `<img>`'s own `onError`, which is
-how `/npc/<name>.webp` has always worked: the browser cannot know a file is absent
-without requesting it, so the miss is discovered by the request failing (Vite's dev
-server answers an unmatched path with `index.html` at **200**, so the failure is a
-decode failure, not a 404 — `onError` still fires).
+The manifest is the build-time existence check: a name with no entry has no URL
+and renders the CSS placeholder without a request. `onError` remains for a URL that
+was valid when the map was built but no longer resolves (an old tab against a newer
+deploy); `ArtImg` makes that failure terminal, so it cannot loop.
 
 ## The fallback rule
 
@@ -159,8 +169,10 @@ Two more, about how the path itself is built:
 
 - **One builder, one placeholder.** `src/lib/npcIcon.ts` owns `npcIconPath()`
   and `NPC_PLACEHOLDER_SRC`, the way `lib/itemIcon.ts` owns the item side and
-  for the same reason. Four call sites used to hand-build `/npc/<name>.webp`,
-  and that is how one of them kept naming the old placeholder after the rename.
+  for the same reason. The mobile `TaskRow` portraits and `PinnedGroups`'s parent
+  face hand-built `/npc/<name>.webp` until the content-hash change; both call the
+  builder now. `test:fallbacks` R5 fails on any `/npc/`, `/items/` or `/art/`
+  template literal outside the two builders, so the drift cannot come back.
 - **A latched failure belongs to the URL, not the component.** `ArtImg` keys
   its latch by `src` so a reused element (the breakdown hover card renders one
   per trigger) still tries a healthy portrait, while the URL that failed is
@@ -173,27 +185,36 @@ untracked) `placeholder.png` shim. The operational half of that incident, how it
 was diagnosed from the provider's own metrics and the order to respond in, is
 `docs/operations.md` §10.
 
-### Caching: why art is not revalidated on every render
+### Caching: content-addressed art
 
 Vercel's default for a non-hashed static file is `public, max-age=0,
 must-revalidate`, so the BROWSER revalidates every render at the edge, and an
 edge request is counted whether it answers 200 or 304. With this app's traffic
 (roughly 10k pageviews a month, a few dozen art files per view) that default
-alone walks the account toward the 1M cap. `vercel.json` therefore sets
-`Cache-Control: public, max-age=86400, stale-while-revalidate=604800` on
-`/items/` and `/npc/`: art is a new URL when it is added, so it appears at once,
-and an in-place correction lands within a day.
+alone walks the account toward the 1M cap. The plain `/items/` and `/npc/` paths
+keep `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` for
+already-open tabs; `/art/` carries `public, max-age=31536000, immutable`.
 
-Art is deliberately NOT in the Service Worker precache (`webp` is outside
-`globPatterns`, and the shim is in `globIgnores`): precaching would make every
-deploy refetch the whole set, which is the same quota spend from the other
-direction. `/npc/` has a StaleWhileRevalidate runtime route; `/items/` rides the
-HTTP cache.
+A `/art/` URL contains the content hash, so a changed file is a new URL: a
+correction lands immediately, and a repeat render spends no request. The Service
+Worker adds `CacheFirst` for `/art/` (and the exact `/npc/placeholder.webp`) with
+`cacheableResponse: { statuses: [0, 200] }`, so a 404 or 5xx is not stored under a
+permanent URL. `/npc/` keeps its `StaleWhileRevalidate` route for plain compat
+pages. Art is still not in the precache (`webp` is outside `globPatterns`):
+precaching would refetch the whole set on every deploy.
+
+A stale hash (an open tab from an older deploy) is a filesystem miss. The
+`vercel.json` rewrite serves the matching plain `/items/` or `/npc/` file, so the
+tab gets the current art instead of a 404 under an immutable header. Vercel checks
+the filesystem before rewrites, so a current hashed file is never shadowed.
 
 ## Adding an icon
 
-Drop `<TW name>.webp` into `public/items/` and rebuild. WebP, 128×128,
-transparency kept; match the existing files. Nothing else to update.
+Drop `<TW name>.webp` into `public/items/`, run `node scripts/art-manifest.mjs
+--write` (or `pnpm dev`/`pnpm build`, which run it), and commit both the image and
+`src/data/artManifest.generated.json`. `pnpm test:icons` fails if the manifest is
+stale or a current data name has no art. Do not hand-edit the JSON or
+`public/art/`.
 
 When a name has no clean source at all, capture it in-game and turn that capture
 into the file: `python scripts/clean-item-icon.py <capture.png>` writes

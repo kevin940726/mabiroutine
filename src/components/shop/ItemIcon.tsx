@@ -18,10 +18,10 @@ import { itemIconPath } from "@/lib/itemIcon";
  * conditional row pulled two tiles up 23px and they read as different layouts). The
  * wrapper reserves the box either way and only the contents differ.
  *
- * `onError` is the existence check. There is no manifest on either side of this app
- * (`/npc/` works the same way), and the browser cannot know a file is absent without
- * requesting it, so a miss is discovered by the request failing and is then
- * remembered in state (NpcFace.tsx:11-25 established the pattern).
+ * `onError` is for a URL that was valid when the map was built but no longer
+ * resolves (an old tab against a newer deploy). A name the manifest does not
+ * know has no URL at all: `itemIconPath` returns null and the CSS placeholder
+ * renders with no request, so a missing item is a quiet state rather than a 404.
  */
 export function ItemIcon({
   name,

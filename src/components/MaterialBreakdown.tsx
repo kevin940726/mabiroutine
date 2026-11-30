@@ -64,7 +64,7 @@ function Pfp({ npc, town, limit, price }: { npc: string; town?: string; limit?: 
       }
     >
       <ArtImg
-        src={npcIconPath(npc)}
+        src={npcIconPath(npc) ?? NPC_PLACEHOLDER_SRC}
         fallbackSrc={NPC_PLACEHOLDER_SRC}
         alt={npc}
         loading="lazy"

@@ -4,6 +4,12 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-11-30 — Content-addressed art
+<!-- whats-new: none -->
+
+### Chores
+- Art now uses content-hashed URLs with immutable caching, so a device fetches each icon once per version; the first load after the change re-requests the art it shows once.
+
 ## 2026-11-29 — The Emain quest board and scroll targets
 
 ### Features

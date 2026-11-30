@@ -561,6 +561,7 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const style: React.CSSProperties = { transform: CSS.Transform.toString(transform), transition };
   const [npcImgError, setNpcImgError] = useState(false);
+  const npcSrc = task.npc ? npcIconPath(task.npc) : null;
   const showNpc = isTrade && task.npc && !npcImgError;
   const getRes = isBarter ? (task.barterMeta?.get ?? "").replace(/ ×\d+$/, "") : "";
   // A barter row hides the yield in the title because the hover card spells out
@@ -598,7 +599,7 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
           <span className="absolute left-0 top-0 grid h-5 w-5 place-items-center">
             {portrait ? (
               portrait
-            ) : showNpc ? (
+            ) : showNpc && npcSrc ? (
               task.npc && onViewInShop ? (
                 <button
                   type="button"
@@ -608,7 +609,7 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
                   className={cn(PFP_BUTTON, "rounded-full")}
                 >
                   <img
-                    src={`/npc/${encodeURIComponent(task.npc!)}.webp`}
+                    src={npcSrc}
                     alt=""
                     aria-hidden
                     loading="lazy"
@@ -618,7 +619,7 @@ function TaskRowMobile({ task, value, isAccount, onEdit, portrait, merchantless,
                 </button>
               ) : (
                 <img
-                  src={`/npc/${encodeURIComponent(task.npc!)}.webp`}
+                  src={npcSrc}
                   alt=""
                   aria-hidden
                   loading="lazy"
@@ -987,6 +988,7 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
   // No "portrait is broken" flag on this row, unlike the mobile one: the
   // desktop portraits fall back through `ArtImg`, whose failure is terminal
   // (one swap, no retry) and needs no second render.
+  const npcSrc = task.npc ? npcIconPath(task.npc) : null;
   const showNpc = isTrade && !!task.npc;
   const getRes = isBarter ? (task.barterMeta?.get ?? "").replace(/ ×\d+$/, "") : "";
   const tradeTitle = displayName(isBarter ? getRes : task.name);
@@ -1039,7 +1041,7 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
         )}
         {portrait ? (
           portrait
-        ) : showNpc ? (
+        ) : showNpc && npcSrc ? (
           task.npc && onViewInShop ? (
             <button
               type="button"
@@ -1049,7 +1051,7 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
               className={cn(PFP_BUTTON, "rounded-full")}
             >
               <ArtImg
-                src={npcIconPath(task.npc!)}
+                src={npcSrc}
                 fallbackSrc={NPC_PLACEHOLDER_SRC}
                 alt=""
                 aria-hidden
@@ -1059,7 +1061,7 @@ function TaskRowDesktop({ task, value, isAccount, onEdit, portrait, merchantless
             </button>
           ) : (
             <ArtImg
-              src={npcIconPath(task.npc!)}
+              src={npcSrc}
               fallbackSrc={NPC_PLACEHOLDER_SRC}
               alt={task.npc!}
               className={PFP_DESKTOP}
