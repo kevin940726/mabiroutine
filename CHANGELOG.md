@@ -11,6 +11,7 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 - The 21:00 barrier card skipped 12 subscribers: pruning 12 dead endpoints on the first page shifted the row offset past 12 live ones. Paging now continues from the last endpoint instead of a row number, so a prune cannot skip the tail.
 
 ### Chores
+- The barrier fanout's tick count is now derived from the event-time constants instead of a hardcoded 3, so a future timing confirmation cannot silently change capacity.
 - The barrier reminder now uses the confirmed **XX:03:00** start, not the 2026-09 reading of XX:02:30: `EVENT_SEC_PAST_HOUR` and `FIRE_LEAD_SEC` are 180, so the fire stays at :00:00 and the server's catch-up cutoff moves to :02:30. That widens the fanout to three paging ticks (120 subscribers).
 - The hourly barrier push no longer fails the whole hour at once: 56 subscribers took ~61 subrequests in a single run against the free plan's 50-per-invocation limit, so the run threw before it could report and no card went out (2026-12-03 11:00 and 20:00). The fanout now pages from the per-minute cron inside its :00-:02:30 window, three ticks covering 120 subscribers, and the purple lane waits those ticks so the shared budget never overflows.
 - A stale mmd confirmation no longer freezes the countdown: the worker drops the forward correction after 40h15m without a fresh confirmation, so a dead source falls back to the recorded 36h15m lattice instead of stepping an old time forever.

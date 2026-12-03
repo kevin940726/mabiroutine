@@ -507,19 +507,26 @@ function nameBody(undone: string[], names: string[]): { body: string; chars: str
 // measures 44 HTTP subrequests (Turso + push) plus at most 3 KV operations.
 //
 // Paging needs ticks, and the per-minute cron is the only thing that can supply
-// them: the card is useful only before :02:30 (a card after that sends someone
-// to a finished event), so the window is :00:00-:02:30. That is THREE usable
-// ticks — a tick at :03:00 is already at the cutoff and any delay past it turns
-// the run into a clean miss — i.e. BARRIER_FANOUT_BATCH * 3 = 120 subscribers.
-// The gate pins that a lane past 120 leaves its tail unsent, so the ceiling is
-// never mistaken for unlimited.
+// them: the card is useful only before the cutoff, so the window is :00:00 to
+// `EVENT_SEC_PAST_HOUR - CATCHUP_MIN_SEC`. At the confirmed :03:00 start that is
+// THREE usable ticks (:00, :01, :02 — a tick at :03:00 is already at the cutoff
+// and any delay past it turns the run into a clean miss), i.e.
+// BARRIER_FANOUT_BATCH * BARRIER_TICKS_PER_WINDOW = 120 subscribers. The gate
+// pins that a lane past 120 leaves its tail unsent, so the ceiling is never
+// mistaken for unlimited.
 //
 // The 2026-12-03 11:00 failure was the old code sending all 56 at once (~61
 // subrequests, over the free 50) and throwing before it could report, so nobody
 // got a card at 11:00. 2026-12-03 20:00 threw again for the same reason.
 const BARRIER_FANOUT_BATCH = 40;
-/** Usable per-minute ticks inside :00:00-:02:30 (the :03 tick is at the cutoff). */
-const BARRIER_TICKS_PER_WINDOW = 3;
+
+/**
+ * Usable per-minute ticks: each tick at :00, :01, … until the run would hit the
+ * cutoff `EVENT_SEC_PAST_HOUR - CATCHUP_MIN_SEC`. Derived, never hardcoded, so
+ * changing the event time (the 2026-12-03 :03:00 confirmation) updates capacity.
+ */
+export const BARRIER_TICKS_PER_WINDOW =
+  Math.floor((EVENT_SEC_PAST_HOUR - CATCHUP_MIN_SEC - 1) / 60) + 1;
 
 export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const now = Date.now();

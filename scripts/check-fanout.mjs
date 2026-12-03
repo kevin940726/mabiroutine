@@ -175,9 +175,9 @@ const at = (sec) => { clock = WINDOW_START + sec * 1000; };
 
 // The real lane: 56 hourly subscribers, over the 40-per-page free-plan budget.
 const LANE = 56;
-// Usable per-minute ticks inside :00:00-:02:30. The :03 tick sits at the
-// cutoff (150 s), so any delay turns it into a clean miss — three ticks.
-const TICKS = 3;
+// Ticks come from the worker's own derivation, so a wrong cutoff (or a wrong
+// event-time constant) fails here instead of quietly changing capacity.
+const TICKS = mod.BARRIER_TICKS_PER_WINDOW;
 const PAGE = 40;
 
 // 1. A full page stays under the free-plan limit, measured not assumed.
