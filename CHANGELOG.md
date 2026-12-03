@@ -8,6 +8,7 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 - The purple-hole countdown is now exact before the spawn: mmd-tw's public schedule API marks an open it has confirmed, and the worker publishes that time instead of the 36h15m estimate, so the 下次 time no longer drifts after a maintenance re-phase.
 
 ### Fixes
+- The purple-hole row now counts 4 per cycle instead of 3, and its reminders name 山米爾平原 alongside the original three zones: the 2026-12-02 patch added a fourth spawn.
 - The 21:00 barrier card skipped 12 subscribers: pruning 12 dead endpoints on the first page shifted the row offset past 12 live ones. Paging now continues from the last endpoint instead of a row number, so a prune cannot skip the tail.
 
 ### Chores

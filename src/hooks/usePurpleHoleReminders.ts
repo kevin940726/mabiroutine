@@ -96,7 +96,7 @@ export function usePurpleHoleReminders(enabled: boolean) {
             names: r.names,
             eventLabel: formatTaipei(spawn),
             title: `${r.taskName}即將出現`,
-            body: `女神庭園、冰霜峽谷、雲海曠野各生成一個，預計 ${mins} 分鐘後出現。`,
+            body: `女神庭園、冰霜峽谷、雲海曠野、山米爾平原各生成一個，預計 ${mins} 分鐘後出現。`,
             tag: PURPLE_TAG,
             taskId: PURPLE_HOLE_ID,
             charIds: r.charIds,

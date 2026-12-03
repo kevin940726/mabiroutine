@@ -1688,7 +1688,7 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
     .filter((s) => s.endpoint.startsWith("https://") && s.p256dh && s.auth);
 
   const mins = Math.max(1, Math.round((spawn - now) / 60000));
-  const body = `女神庭園、冰霜峽谷、雲海曠野各生成一個，預計 ${mins} 分鐘後出現。`;
+  const body = `女神庭園、冰霜峽谷、雲海曠野、山米爾平原各生成一個，預計 ${mins} 分鐘後出現。`;
   const jwtCache = new Map<string, string>();
   const statuses = await mapLimit(subs, 20, async (sub) => {
     const payload = { title: PURPLE_TITLE, body, tag: PURPLE_TAG, url: "/", task: "purple-hole" };

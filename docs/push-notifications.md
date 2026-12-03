@@ -55,7 +55,7 @@ visibility split and bell/flag-off parity match
 the hourly lane exactly.
 Permission machinery (soft-ask, coach mark, watcher, denied dialog) is
 shared; only the store slice and copy differ. Card names no one: title
-`深淵的黑色坑洞即將出現`, body names the three zones with live minutes.
+`深淵的黑色坑洞即將出現`, body names the four zones with live minutes.
 
 ## 3. Hard constraints
 

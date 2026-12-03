@@ -26,7 +26,7 @@ KO mirrors for diff only: `/ko/tracker/`, `/ko/barter/` — never seed, only dif
 | parttime | 兼職 | check | - | 18:00 刷新 1 個 | nipponhashi; bobogameguides 已確認 週一06:00重置 + 每日18:00 |
 | black-hole-daily | 每日黑色坑洞 | check | - | 每日更新 1 次，沒用隔天會消失；點一下也會同步更新下面每週黑色坑洞次數。與 `black-hole` 合起來是每週 14 次（每日 7 + 每週額外 7）的另一半。 | **hand-added 2026-10-19**; the daily half of the 7+7 rule; new row id (no store bump) |
 | tower | 亡靈之塔 | counter | 20 | 每日 20 次挑戰機會（06:00 重置） | nipponhashi — flipped check→counter back 2026-09-05 now that grab-adjust exists; store v10→v11 carries checked `true` as 20 |
-| purple-hole | 深淵的黑色坑洞 | counter | 3 | 約 36 小時 15 分出現一次（無證據顯示維護會影響週期）。女神庭園、冰霜峽谷、雲海曠野各生成一個。時間為預測值，實際以遊戲內為準。 | **hand-added 2026-09-17**; anchor feed-owned (`/purple-schedule`, code fallback 2026-09-30 17:44:35 Taipei in `src/lib/purpleHole.ts`); maintenance stands notifications down only; render-only off-day parking, no store change |
+| purple-hole | 深淵的黑色坑洞 | counter | 4 | 約 36 小時 15 分出現一次（無證據顯示維護會影響週期）。女神庭園、冰霜峽谷、雲海曠野、山米爾平原各生成一個。時間為預測值，實際以遊戲內為準。 | **hand-added 2026-09-17**; 2026-12-04: max 3→4 and 山米爾平原 added per in-game clears (witnessed sheet ids in the private listener log); anchor feed-owned (`/purple-schedule`, code fallback 2026-09-30 17:44:35 Taipei in `src/lib/purpleHole.ts`); maintenance stands notifications down only; render-only off-day parking, no store change |
 
 ### 🗓️ 每週 (Mon 06:00)
 | id | name | type | max | desc (TW-only) | cross-ref |

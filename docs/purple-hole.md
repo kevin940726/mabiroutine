@@ -28,7 +28,10 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
   empty-KV/offline baseline. Client refresh: boot, every 30 min, foreground
   return, reconnect, popover open, through one throttled single-flight call
   (see `docs/operations.md` §7).
-- Spawns: one each in 女神庭園, 冰霜峽谷, 雲海曠野 (row desc, per user 2026-09-17).
+- Spawns: one each in 女神庭園, 冰霜峽谷, 雲海曠野, 山米爾平原 (row desc; the
+  fourth zone confirmed in game 2026-12-04, per-character clears witnessed by the
+  private listener). The 2026-11-25 client seeded three; the 2026-12-02 content
+  patch ships four.
 - Anchor: feed-owned, edited on `/admin` (錨點 field), no code push. It is the
   RECORD (the last spawn actually observed), with `prevMs` (前一筆) as the
   recorded spawn before it so the row behind the anchor stays exact across a
@@ -44,7 +47,7 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
 ## Phases (from the original brief, 2026-09-17)
 
 - **Phase 1 (shipped):** local page-timer notification, 36h15m cycle,
-  `purple_hole` flag, daily tracker row (max 3/char, spawn-day only),
+  `purple_hole` flag, daily tracker row (max 4/char, spawn-day only),
   timetable popover.
 - **Phase 2 (SHIPPED 2026-09-18; maintenance re-phase recorded 2026-12-03):** worker
   watcher parses Bahamut into candidates, auto-applies published windows, and
@@ -56,11 +59,11 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
 
 ## Decisions
 
-- Daily per-char counter ×3 (`tracker.json` `purple-hole`, order 55), 06:00 reset with everything else. No store change for progress.
+- Daily per-char counter ×4 (`tracker.json` `purple-hole`, order 55), 06:00 reset with everything else. No store change for progress.
 - Row visibility: render-only parking in 已隱藏項目 on off-days (no store writes, out of progress). "Spawn day" = 06:00 daily bucket (decided 09-17: the row showing through 09-17 for the 09-18 02:23 spawn is correct — it doubles as heads-up; calendar-day and hours-before variants rejected).
 - Row times: absolute `MM/DD HH:mm` plain text under the title (no 昨日/明日 — lies across midnight); stale spawn shows `已過` + `下次` pair.
 - Timetable: click-toggle calendar popover, past 2 + next 3, frozen at open (opening refetches the feed and may correct the table once), follows page scroll. No dialog.
-- Notification: separate lane (store v19 `purpleHoleReminders`, card tag `mabi-purple`), local page-timer fires exactly 15 min early, catch-up allowed, no silence cutoff. Card title `深淵的黑色坑洞即將出現`; body `女神庭園、冰霜峽谷、雲海曠野各生成一個，預計 XX 分鐘後出現。` (live minutes: 15 on schedule, fewer on catch-up; no character names — deliberate, decided 09-17, tested end-to-end). Server-lane (closed-app) lead is near-exact by design: first 1-min cron tick inside the window, so 14–15 min (was 1–15 min on the 15-min tick — the 8-min card for the ~14:38 spawn on 2026-09-19 was that old design working). Both lanes stand down inside a maintenance window (`isInMaintenance` on the feed windows): the page timer skips that spawn and arms the next, the server tick reports `maintenance` without moving the fanout cursor, so post-window ticks resume the same spawn's remaining pages.
+- Notification: separate lane (store v19 `purpleHoleReminders`, card tag `mabi-purple`), local page-timer fires exactly 15 min early, catch-up allowed, no silence cutoff. Card title `深淵的黑色坑洞即將出現`; body `女神庭園、冰霜峽谷、雲海曠野、山米爾平原各生成一個，預計 XX 分鐘後出現。` (live minutes: 15 on schedule, fewer on catch-up; no character names — deliberate, decided 09-17, tested end-to-end). Server-lane (closed-app) lead is near-exact by design: first 1-min cron tick inside the window, so 14–15 min (was 1–15 min on the 15-min tick — the 8-min card for the ~14:38 spawn on 2026-09-19 was that old design working). Both lanes stand down inside a maintenance window (`isInMaintenance` on the feed windows): the page timer skips that spawn and arms the next, the server tick reports `maintenance` without moving the fanout cursor, so post-window ticks resume the same spawn's remaining pages.
 - Server-lane paging (2026-09-30): the fanout sends one page (~30 subs) per tick so a single invocation stays under the Workers free-plan 50-subrequest cap, and the `purple:fanout` cursor doubles as the fire-once guard (any 2xx counts as delivered). Before this the one-shot run threw past 50 subs (58 on 2026-09-30) *before* stamping the guard, so the 1-min tick re-sent the first ~48 subs every minute.
 - Maintenance feed + no-commit timetable updates: shipped (phase 2 + 3B) — runbook in `docs/operations.md`.
 - Maintenance re-phases the cycle (maintainer, 2026-12-03; reverses the
