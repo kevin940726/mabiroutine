@@ -1,13 +1,13 @@
 import type { Task } from "@/lib/types";
 
 // Event reminders: while the app is open, a page timer fires ahead of the
-// verified in-game event at XX:02:30 and raises one collapsed system
+// verified in-game event at XX:03:00 and raises one collapsed system
 // notification for subscribed tasks still undone. Every bell also arms a
 // server lane (see serverPush.ts — endpoint + keys in Turso so cards arrive
 // with the app closed); visibility decides which lane fires, never both.
 // Timing (verified in-game): the game pings soft at :00, the real event
-// starts :02:30, walking there takes ~1 minute — so the scheduled fire is
-// :00:00 sharp, landing together with the soft ping (150s before the
+// starts :03:00, walking there takes ~1 minute — so the scheduled fire is
+// :00:00 sharp, landing together with the soft ping (180s before the
 // event: plenty of prep, paired salience). Immediate catch-up for opens
 // after :00, silence inside 30s of the start (a card that close is pure
 // startle, zero actionability).
@@ -18,12 +18,13 @@ import type { Task } from "@/lib/types";
 // overwrite the previous card with no banner), and silence when there is
 // nothing undone.
 
-// In-game event: XX:02:30 Taipei (verified). Taipei is UTC+8 with no DST,
-// so wall-clock math is a fixed offset.
-export const EVENT_SEC_PAST_HOUR = 150;
-// Scheduled fire = event − lead: fires with the :00 soft ping, 150s ahead
+// In-game event: XX:03:00 Taipei (confirmed in-game 2026-12-03; the earlier
+// :02:30 reading was wrong). Taipei is UTC+8 with no DST, so wall-clock math
+// is a fixed offset.
+export const EVENT_SEC_PAST_HOUR = 180;
+// Scheduled fire = event − lead: fires with the :00 soft ping, 180s ahead
 // of the event (~60s to stop and move, rest is paired-salience slack).
-export const FIRE_LEAD_SEC = 150;
+export const FIRE_LEAD_SEC = 180;
 // Inside this many seconds of the event, a card can't help: skip.
 export const CATCHUP_MIN_SEC = 30;
 // The timer is scoped to these task ids only (today: 不祥的召喚結界).
@@ -94,7 +95,7 @@ export function msUntilNextEventFire(nowMs: number = Date.now()): number {
   return Math.max(1_000, (3600 - t + FIRE_SEC_PAST_HOUR) * 1000);
 }
 
-/** Seconds from now until the coming event (always the next :02:30). */
+/** Seconds from now until the coming event (always the next :03:00). */
 export function remainingSecToEvent(nowMs: number = Date.now()): number {
   const t = secIntoHour(nowMs);
   return t <= EVENT_SEC_PAST_HOUR ? EVENT_SEC_PAST_HOUR - t : 3600 - t + EVENT_SEC_PAST_HOUR;
@@ -102,11 +103,11 @@ export function remainingSecToEvent(nowMs: number = Date.now()): number {
 
 /**
  * Epoch-hour of the event a fire belongs to (its "slot"): the local card and
- * the server card for one :02:30 event share it, which is what lets the two
+ * the server card for one :03:00 event share it, which is what lets the two
  * lanes collapse a same-slot pair across the seam (each card carries it as
  * notification.data.slot; see fireHourlyReminder and sw-push.js). The flip
  * happens at the event instant, so every fire inside the useful window
- * (:00–:02) maps to the hour the worker's payload stamps. Exported for the
+ * (:00–:02:30) maps to the hour the worker's payload stamps. Exported for the
  * worker fanout (one math module, two runtimes — the worker imports it
  * directly).
  */
@@ -125,12 +126,13 @@ export function msUntilNextHourFire(nowMs: number = Date.now()): number {
   return Math.max(1_000, (3600 - t + FIRE_SEC_PAST_HOUR) * 1000);
 }
 
-/** "HH:02" label of the event a fire belongs to (Taipei). */
+/** "HH:03" label of the event a fire belongs to (Taipei). */
 export function upcomingEventLabel(nowMs: number = Date.now()): string {
   const { hour } = taipeiHMS(nowMs);
   // A fire belongs to this hour's event unless we're already past it.
   const h = secIntoHour(nowMs) <= EVENT_SEC_PAST_HOUR ? hour : (hour + 1) % 24;
-  return `${String(h).padStart(2, "0")}:02`;
+  const mm = String(Math.floor(EVENT_SEC_PAST_HOUR / 60)).padStart(2, "0");
+  return `${String(h).padStart(2, "0")}:${mm}`;
 }
 
 export function isTaskDone(task: Task, value: number | boolean | undefined): boolean {

@@ -44,9 +44,10 @@ const T = (mo: number, d: number, h: number, mi: number, s = 0) => Date.UTC(2026
   const H = Math.floor(A / 3_600_000);
   eq(eventHourOf(A), H, "a :00:00 fire slots to its own hour");
   eq(eventHourOf(T(10, 14, 22, 0, 55)), H, "the server's real :00:55 tick shares the local card's slot");
-  eq(eventHourOf(T(10, 14, 22, 2, 0)), H, "the last legal :02:00 send still shares the slot");
+  eq(eventHourOf(T(10, 14, 22, 2, 30)), H, "the last legal :02:30 send still shares the slot");
   eq(eventHourOf(T(10, 14, 22, 1, 59)), H, "a :01:59 catch-up still shares the slot");
-  eq(eventHourOf(T(10, 14, 22, 3, 0)), H + 1, "past the event, the coming hour is the slot");
+  eq(eventHourOf(T(10, 14, 22, 3, 0)), H, "at the event instant the slot is still this hour");
+  eq(eventHourOf(T(10, 14, 22, 3, 1)), H + 1, "just past the event, the coming hour is the slot");
   eq(eventHourOf(T(10, 14, 23, 0, 0)), H + 1, "the next hour's :00:00 fire is a new slot");
 }
 
@@ -104,7 +105,7 @@ function pageRealm(opts: { active?: ActiveCard[]; listThrows?: boolean; reg?: bo
 
 type FireInput = Parameters<typeof fireHourlyReminder>[0] & { slot?: number };
 const fire = (over: Partial<FireInput> = {}): Promise<ReturnType<typeof fireHourlyReminder> extends Promise<infer R> ? R : never> =>
-  fireHourlyReminder({ names: ["甲"], eventLabel: "22:02", titleTask: "不祥的召喚結界", ...over } as FireInput);
+  fireHourlyReminder({ names: ["甲"], eventLabel: "22:03", titleTask: "不祥的召喚結界", ...over } as FireInput);
 
 // 2a. nothing on screen: the ordinary fire, unchanged.
 {

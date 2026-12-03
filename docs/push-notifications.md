@@ -11,7 +11,7 @@ were folded away 2026-09-18); runbooks in `docs/operations.md`.
 ## 1. Goal / non-goals
 
 Goal: remind the user about 不祥的召喚結界 (`barrier`) ahead of the verified
-in-game start at **XX:02:30 Taipei**, even when the app is closed.
+in-game start at **XX:03:00 Taipei**, even when the app is closed.
 
 Non-goals: done-state personalization (the game itself pings everyone — we do
 the same), multi-task timers (eligibility list stays length 1 until proven
@@ -22,7 +22,7 @@ otherwise), quiet hours, rich media cards.
 Local-only page timer (`src/lib/hourlyReminders.ts`,
 `src/hooks/useHourlyReminders.ts`): bell on the `barrier` row → soft-ask
 dialog → browser permission (with a dimmed-page "look up" coach mark, `PermissionCoachMark`, while the native prompt is live) → one collapsed card at **:00:00 Taipei**
-(`EVENT_SEC_PAST_HOUR = 150`, `FIRE_LEAD_SEC = 150`), catch-up for late
+(`EVENT_SEC_PAST_HOUR = 180`, `FIRE_LEAD_SEC = 180`), catch-up for late
 opens, silence inside 30s of the start (`CATCHUP_MIN_SEC`), tap deep-links to
 the row with a flash. Subscribe UX: already-granted skips all dialogs (one
 tap); otherwise a 2-minute permission watcher (`waitForReminderGrant`) is
@@ -59,26 +59,24 @@ shared; only the store slice and copy differ. Card names no one: title
 
 ## 3. Hard constraints
 
-### 3a. Timing — the useful window is 2 minutes
+### 3a. Timing — the useful window is 2.5 minutes
 
-- Event XX:02:30, soft in-game ping :00, walk time ~1 min (all verified).
-- Fire at :00:00 sharp to pair with the soft ping. A card landing after
-  :02:00 is not "late" — it is *misleading* (sends the user to a finished
-  event). Hence every server design carries a **staleness guard**: the fanout
-  checks Taipei wall time and sends nothing past :02:00 (clean miss > wrong
-  ping). Server clocks are UTC; Taipei is UTC+8, no DST, whole-hour offset —
-  so UTC minute 0 == Taipei minute 0 and cron alignment is trivial.
-- Correction (2026-09-16): an earlier draft claimed a "2.5-hour window".
-  Wrong — :00 → :02:30 is 150 seconds. This single correction is why the
-  trigger decision (§5 D3) favors punctuality over convenience.
-- **Open discrepancy (2026-12-03, maintainer):** the maintainer reports the
-  barrier opening at **XX:03:00**, not XX:02:30. The code and this section still
-  carry :02:30 from the 2026-09 verification, and nothing in the repo re-measured
-  it since. If :03:00 is right, `EVENT_SEC_PAST_HOUR` should be 180 and the
-  staleness cutoff :03:00, which also widens the fanout's paging window from
-  three ticks to four. Do not change the constant on a guess: confirm the actual
-  opening time in game (or from a spawn/bell frame) first, then update
-  `EVENT_SEC_PAST_HOUR`, the copy that names the time, and this section together.
+- Event XX:03:00, soft in-game ping :00, walk time ~1 min (start confirmed in
+  game 2026-12-03; the earlier :02:30 reading was wrong).
+- Fire at :00:00 sharp to pair with the soft ping, 180 s before the event. A
+  card landing after :02:30 is not "late" — it is *misleading* (sends the user
+  to a finished event). Hence every server design carries a **staleness
+  guard**: the fanout checks Taipei wall time and sends nothing past :02:30
+  (clean miss > wrong ping). Server clocks are UTC; Taipei is UTC+8, no DST,
+  whole-hour offset — so UTC minute 0 == Taipei minute 0 and cron alignment is
+  trivial.
+- Correction history: 2026-09-16 rejected an earlier "2.5-hour window" claim —
+  :00 to the then-believed :02:30 is 150 seconds. The 2026-12-03 confirmation
+  of a :03:00 start makes the real lead 180 seconds and the cutoff :02:30,
+  giving the fanout three per-minute ticks instead of two.
+- Resolved 2026-12-03: the barrier opens at **XX:03:00**, confirmed in game.
+  `EVENT_SEC_PAST_HOUR` and `FIRE_LEAD_SEC` are both 180, so the fire stays at
+  :00:00 and the catch-up window runs to :02:30.
 
 ### 3b. Platform — free tiers only, Hobby limits verified 2026-09
 
@@ -129,7 +127,7 @@ flips. Any Phase 1 subscribe flow must preserve this ordering; never call
 
 ```
 CF Worker cron (* * * * * UTC == Taipei minute)
-  → staleness guard (skip past :02:00 Taipei) → one bounded page from Turso
+  → staleness guard (skip past :02:30 Taipei) → one bounded page from Turso
     (raw /v2/pipeline over fetch) → WebCrypto send, concurrency 20,
       VAPID JWT signed once per push origin per run
   → the cursor carries the rest into :01; the purple lane waits those ticks
@@ -178,7 +176,7 @@ time derived from `EVENT_SEC_PAST_HOUR`.
    swappable 10-line adapter over `/api/push/fanout` either way.
 - **D4 — Staleness guard in fanout, not in trigger (2026-09-16).** Any delay
   source (trigger, cold start, retry) degrades to a clean miss. Never send
-  past :02:00 Taipei.
+  past :02:30 Taipei.
 - **D5 — Reuse Turso for subscription storage (2026-09-16).** New
   `push_subscriptions` table next to sync sessions (same region, same driver,
   `@libsql/client` already vendored). No second database. Schema sketch:
@@ -209,7 +207,7 @@ time derived from `EVENT_SEC_PAST_HOUR`.
   :00:49–:00:55, so a visible page's local card (:00:00) and the server card
   (~:01) sit a full minute apart, and a device that goes hidden inside that
   minute (glance, then screen off) gets both. Both lanes now stamp the event
-  slot (`eventHourOf`, the epoch-hour of the :02:30 event, added to the push
+  slot (`eventHourOf`, the epoch-hour of the :03:00 event, added to the push
   payload by the worker) into `notification.data.slot`, and each lane replaces
   a same-tag + same-slot card that is already on screen with `renotify: false`
   — the card still shows, only the second buzz drops. A card
@@ -276,7 +274,7 @@ store v19) with the usual migrate + fixture discipline from AGENTS.md.
 2. Turso `push_subscriptions` table + migration (follow `api/_db` patterns).
 3. `POST /api/push/subscribe` (VAPID sub + platform; rate-limit like session
    POST), `DELETE` on bell-off; 404/410 prune inside fanout.
-4. Worker per-minute tick: staleness guard (§4, skip past :02:00) → Turso
+4. Worker per-minute tick: staleness guard (§4, skip past :02:30) → Turso
    read → concurrent send (20, JWT cached per origin) → 404/410 prune +
    `last_sent_at` stamp, all in `workers/mabiroutine-worker` (imports
    timing/tag from `src/lib/hourlyReminders.ts` — one module, two runtimes).

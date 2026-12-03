@@ -71,7 +71,7 @@ the cap and only matters if this app is ever monetized.
 
 | Cron (UTC) | Taipei | Job | Healthy log line |
 |---|---|---|---|
-| `* * * * *` | every minute | barrier page inside :00-:02:00, then the purple ticket → fanout when a spawn is within 15 min | `barrier fanout … paged` / `fanned-out` / `past-cutoff` / `maintenance` / `no-subs`; `purple fanout … fanned-out` / `retry-pending` / `no-spawn` / `maintenance` / `fired-already` |
+| `* * * * *` | every minute | barrier page inside :00-:02:30, then the purple ticket → fanout when a spawn is within 15 min | `barrier fanout … paged` / `fanned-out` / `past-cutoff` / `maintenance` / `no-subs`; `purple fanout … fanned-out` / `retry-pending` / `no-spawn` / `maintenance` / `fired-already` |
 | `17 3,15 * * *` | 11:17 / 23:17 daily | Bahamut watcher → candidates → auto-apply | `purple watch … {"windows": N, "applied": bool}` |
 | `*/30 * * * *` | :00 and :30 | mmd-tw public schedule → forward correction / record | `mmd sync … {"written": bool, "reason": …}` |
 
@@ -79,16 +79,17 @@ The hourly fanout sends one bounded page (`BARRIER_FANOUT_BATCH`, 40) per
 invocation, driven from the **per-minute** cron: the account is on the Workers
 free plan where the subrequest limit is **50 per invocation** (paid is 10,000),
 so a 56-subscriber lane cannot fit in one run. The card is only useful before
-`:02:00`, which gives **two usable per-minute ticks** (`:00` and `:01`; a tick at
-`:02:00` sits on the cutoff and any delay makes it a clean miss), so one window
-covers `40 × 2 = 80` subscribers. A 56-subscriber lane finishes in two ticks (44
-then 19 subrequests). A slot-scoped `hourly:cursor` tracks the offset and resets
-each hour, and a done cursor makes later ticks a no-op.
+`:02:30` (the confirmed :03:00 start minus 30 s), which gives **three usable
+per-minute ticks** (`:00`, `:01`, `:02`; a tick at `:03:00` sits on the cutoff
+and any delay makes it a clean miss), so one window covers `40 × 3 = 120`
+subscribers. A 56-subscriber lane finishes in two ticks (44 then 19
+subrequests). A slot-scoped `hourly:cursor` tracks the offset and resets each
+hour, and a done cursor makes later ticks a no-op.
 
 Both lanes share that tick's budget, so at most one pages: a barrier page owns
-`:00` and `:01` and the purple lane resumes at `:02`. Purple loses at most two of
-its ~15 lead ticks and its cursor is untouched, so a card is delayed, never
-skipped.
+`:00` through `:02` while it still has pages, and the purple lane resumes after
+it. Purple loses at most three of its ~15 lead ticks and its cursor is
+untouched, so a card is delayed, never skipped.
 
 The 2026-12-03 11:00 and 20:00 failures were the old single-run fanout sending
 all 56 at once (~61 subrequests) and throwing before it could write its report,

@@ -491,7 +491,7 @@ function nameBody(undone: string[], names: string[]): { body: string; chars: str
 
 /**
  * Hourly barrier fanout. Staleness guard first (D4): the useful window ends
- * at :02:00 Taipei — a delayed tick degrades to a clean miss, never a
+ * at :02:30 Taipei — a delayed tick degrades to a clean miss, never a
  * misleading card. Then one batched read, concurrent sends, and a single
  * write batch (dead-endpoint prune on 404/410 + last_sent_at stamps).
  *
@@ -507,19 +507,19 @@ function nameBody(undone: string[], names: string[]): { body: string; chars: str
 // measures 44 HTTP subrequests (Turso + push) plus at most 3 KV operations.
 //
 // Paging needs ticks, and the per-minute cron is the only thing that can supply
-// them: the card is useful only before :02:00 (a card after that sends someone
-// to a finished event), so the window is :00:00-:02:00. That is TWO usable
-// ticks — a tick at :02:00 is already at the cutoff and any delay past it turns
-// the run into a clean miss — i.e. BARRIER_FANOUT_BATCH * 2 = 80 subscribers.
-// The gate pins that a lane past 80 leaves its tail unsent, so the ceiling is
+// them: the card is useful only before :02:30 (a card after that sends someone
+// to a finished event), so the window is :00:00-:02:30. That is THREE usable
+// ticks — a tick at :03:00 is already at the cutoff and any delay past it turns
+// the run into a clean miss — i.e. BARRIER_FANOUT_BATCH * 3 = 120 subscribers.
+// The gate pins that a lane past 120 leaves its tail unsent, so the ceiling is
 // never mistaken for unlimited.
 //
 // The 2026-12-03 11:00 failure was the old code sending all 56 at once (~61
 // subrequests, over the free 50) and throwing before it could report, so nobody
 // got a card at 11:00. 2026-12-03 20:00 threw again for the same reason.
 const BARRIER_FANOUT_BATCH = 40;
-/** Usable per-minute ticks inside :00:00-:02:00 (the :02 tick is at the cutoff). */
-const BARRIER_TICKS_PER_WINDOW = 2;
+/** Usable per-minute ticks inside :00:00-:02:30 (the :03 tick is at the cutoff). */
+const BARRIER_TICKS_PER_WINDOW = 3;
 
 export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const now = Date.now();
@@ -645,7 +645,7 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
  * One per-minute tick. Both lanes share the invocation's 50-subrequest budget
  * (free plan), so at most one of them pages: a full barrier page (44 HTTP
  * subrequests) plus a purple page (30 sends) would throw and lose both. The
- * barrier has only two usable ticks before its cutoff, while the purple lane
+ * barrier has only three usable ticks before its cutoff, while the purple lane
  * has a 15-minute lead, so a barrier page owns the tick and purple resumes on
  * the next one — its cursor is untouched, so nobody is skipped, only delayed.
  *

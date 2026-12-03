@@ -6,7 +6,7 @@
  * report, so nobody got a card at 11:00 or 20:00.
  *
  * The fix is the purple lane's shape: one bounded page per invocation, a cursor
- * carrying the rest through the per-minute cron inside the :00-:02:00 window.
+ * carrying the rest through the per-minute cron inside the :00-:02:30 window.
  *
  * What must hold:
  *   - ONE page of sends per run, sized so the run stays under 50 subrequests;
@@ -17,7 +17,7 @@
  *   - a transient failure holds the cursor so the next tick retries the page;
  *   - one subscriber with an unusable key does not stop the others;
  *   - the two lanes never page in the same tick, because they share the budget;
- *   - the window's real capacity (two pages = 80) is pinned, not assumed.
+ *   - the window's real capacity (three pages = 120) is pinned, not assumed.
  *
  * Usage: `pnpm test:fanout` (also inside `pnpm check`).
  */
@@ -137,9 +137,9 @@ const at = (sec) => { clock = WINDOW_START + sec * 1000; };
 
 // The real lane: 56 hourly subscribers, over the 40-per-page free-plan budget.
 const LANE = 56;
-// Usable per-minute ticks inside :00:00-:02:00. The :02 tick sits at the
-// cutoff (120 s), so any delay turns it into a clean miss — two ticks, not three.
-const TICKS = 2;
+// Usable per-minute ticks inside :00:00-:02:30. The :03 tick sits at the
+// cutoff (150 s), so any delay turns it into a clean miss — three ticks.
+const TICKS = 3;
 const PAGE = 40;
 
 // 1. A full page stays under the free-plan limit, measured not assumed.
@@ -185,33 +185,33 @@ const PAGE = 40;
     [after.reason, sentTo.length], ["fired-already", LANE]);
 }
 
-// 4. The window closes: a tick at/after :02:00 sends nothing.
+// 4. The window closes: a tick at/after :02:30 sends nothing.
 {
-  at(130);
+  at(160);
   const { env, sentTo } = await makeEnv({ subs: LANE, linked: LANE });
   const r = await mod.runBarrierFanout(env);
-  check("a tick past :02:00 is a clean miss",
+  check("a tick past :02:30 is a clean miss",
     [r.skipped, r.reason, sentTo.length], [true, "past-cutoff", 0]);
   at(0);
 }
 
-// 5. The real capacity is two pages (80), and the tail past it is reported.
+// 5. The real capacity is three pages (120), and the tail past it is reported.
 {
   const capacity = PAGE * TICKS;
   check("the window's capacity covers 56", capacity >= LANE, true);
-  check("the window's capacity is 80", capacity, 80);
-  const { env, sentTo } = await makeEnv({ subs: 100, linked: 100 });
+  check("the window's capacity is 120", capacity, 120);
+  const { env, sentTo } = await makeEnv({ subs: 140, linked: 140 });
   for (let tick = 0; tick < TICKS; tick += 1) {
     at(tick * 60);
     await mod.runBarrierFanout(env);
   }
-  at(130);
+  at(160);
   const late = await mod.runBarrierFanout(env);
-  check("a lane past 80 leaves its tail unsent, cleanly",
-    [sentTo.length, late.reason], [80, "past-cutoff"]);
+  check("a lane past 120 leaves its tail unsent, cleanly",
+    [sentTo.length, late.reason], [120, "past-cutoff"]);
 }
 
-// 6. Both lanes in one tick: the barrier owns it and purple waits a minute.
+// 6. Both lanes in one tick: the barrier owns it while it still has pages.
 {
   const spawn = Date.parse("2026-12-03T12:10:10Z");
   const schedule = JSON.stringify({
@@ -219,26 +219,32 @@ const PAGE = 40;
     nextMs: spawn,
     windows: [],
   });
+  // 100 barrier subs need all three ticks, so purple must wait for all three.
   const { env, sentTo, fetches } = await makeEnv({
-    subs: LANE, linked: LANE, purpleSubs: 30,
+    subs: 100, linked: 100, purpleSubs: 30,
     kv: { "purple:schedule": schedule },
   });
   at(0);
   const first = await mod.runMinuteTick(env);
   check("a barrier page owns the shared tick",
     [first.barrier?.reason, first.purple], ["paged", null]);
-  check("...and no purple card rides along",
-    sentTo.filter((e) => e.includes("/purple/")).length, 0);
   at(60);
   const second = await mod.runMinuteTick(env);
   check("the second barrier page also owns its tick",
-    [second.barrier?.reason, second.purple], ["fanned-out", null]);
-  at(130);
+    [second.barrier?.reason, second.purple], ["paged", null]);
+  at(120);
   const third = await mod.runMinuteTick(env);
+  check("the third barrier page also owns its tick",
+    [third.barrier?.reason, third.purple], ["fanned-out", null]);
+  check("...and no purple card rode along",
+    sentTo.filter((e) => e.includes("/purple/")).length, 0);
+  at(190);
+  const before = fetches.length;
+  const fourth = await mod.runMinuteTick(env);
   check("purple resumes once the barrier window closes",
-    [third.barrier?.reason, third.purple?.sent], ["past-cutoff", 30]);
-  check("...and still fits the shared budget",
-    fetches.filter((u) => u.includes("/purple/")).length < FREE_SUBREQUEST_LIMIT, true);
+    [fourth.barrier?.reason, fourth.purple?.sent], ["past-cutoff", 30]);
+  check("...and its tick fits the budget",
+    fetches.length - before < FREE_SUBREQUEST_LIMIT, true);
 }
 
 // 7. A cursor left over from a previous hour must not skip this hour.
