@@ -83,8 +83,12 @@ so a 56-subscriber lane cannot fit in one run. The card is only useful before
 per-minute ticks** (`:00`, `:01`, `:02`; a tick at `:03:00` sits on the cutoff
 and any delay makes it a clean miss), so one window covers `40 × 3 = 120`
 subscribers. A 56-subscriber lane finishes in two ticks (44 then 19
-subrequests). A slot-scoped `hourly:cursor` tracks the offset and resets each
-hour, and a done cursor makes later ticks a no-op.
+subrequests). A slot-scoped `hourly:cursor` holds the last endpoint already
+listed, so the next page is `endpoint > cursor` (keyset) rather than a row
+offset: this page deletes dead rows, and an offset would point past the rows
+that shifted down — the 2026-12-03 21:00 run skipped 12 of 43 live subscribers
+exactly that way. The cursor resets each hour, and a done cursor makes later
+ticks a no-op.
 
 Both lanes share that tick's budget, so at most one pages: a barrier page owns
 `:00` through `:02` while it still has pages, and the purple lane resumes after
@@ -160,7 +164,7 @@ on 2026-12-03, when the fanout moved to the per-minute paging tick.
 | `purple:overrides` | `{overrides[], tombstones[], updatedAt, updatedBy}` | `/admin` overrides save only |
 | `purple:last-fire` | `{spawnMs}` | purple fanout (stamped when a run finishes the lane) |
 | `purple:history` | `{entries: [{kind: "anchor" \| "next" \| "forget", at, prev?, logged}]}`, each time Taipei ISO with seconds (`2026-10-20T15:10:09+08:00`) | `/admin/api/publish` only, append-only, last 500 kept. `at` is the spawn/correction the entry is about, `logged` when the publish landed (a late record is visible). Appends only when the previous doc was readable (no baseline, no entry), a stored value that is not a log is never overwritten (append skipped; `state` shows `history: null`), and unreadable entries are dropped on read. The record log: the schedule doc keeps two points and overwrites them, this keeps the sequence. Nothing in the app or the feed reads it; `GET /admin/api/state` serves it and the skill's `history [n]` prints it (oldest first) |
-| `purple:fanout` | `{spawnMs, offset, done}` | purple fanout paging cursor, also its fire-once guard. The free plan caps subrequests at 50, so one page (~30 sends) goes per tick; a page that throws on read, or whose every send fails transiently (zero delivered, zero dead), is retried the next tick; a page that made progress advances and is never resent |
+| `purple:fanout` | `{spawnMs, after, done}` | purple fanout paging cursor, also its fire-once guard. `after` is the last endpoint listed, so the next page is keyset and a prune cannot skip the tail. The free plan caps subrequests at 50, so one page (~30 sends) goes per tick; a page that throws on read, or whose every send fails transiently (zero delivered, zero dead), is retried the next tick; a page that made progress advances and is never resent |
 
 Resolve rule (one path, three triggers): candidates base → same-`startMs`
 override replaces → unmatched overrides append → tombstoned starts vanish →

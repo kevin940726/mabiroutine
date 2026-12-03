@@ -536,12 +536,14 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   }
   // Paging across ticks, slot-scoped: one page per invocation keeps every run
   // under the 50-subrequest free-plan limit, and the cursor carries the rest
-  // through the per-minute cron inside the same 120 s window. A page is ordered
-  // by endpoint so the offset is stable; a cursor from a previous hour is
-  // ignored so nobody is skipped.
+  // through the per-minute cron inside the same window. The cursor is the last
+  // endpoint the previous page listed, not an offset: this page prunes dead
+  // rows, and an offset would then point past the rows that shifted down.
+  // 2026-12-03 21:00 did exactly that and skipped 12 of 43 live subscribers.
+  // A cursor from a previous hour is ignored so nobody is skipped.
   const slot = eventHourOf(now);
   const cursor = await readBarrierCursor(env);
-  const offset = cursor && cursor.slot === slot && !cursor.done ? cursor.offset : 0;
+  const after = cursor && cursor.slot === slot && !cursor.done ? cursor.after : null;
   if (cursor && cursor.slot === slot && cursor.done) {
     return { skipped: true, reason: "fired-already", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
   }
@@ -549,8 +551,8 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const totals = { sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0, subs: 0 };
   const [listed] = await tursoPipeline(env, [
     {
-      sql: "SELECT endpoint, p256dh, auth, link_session, roster_json FROM push_subscriptions WHERE lane = ? ORDER BY endpoint LIMIT ? OFFSET ?",
-      args: ["hourly", BARRIER_FANOUT_BATCH, offset],
+      sql: "SELECT endpoint, p256dh, auth, link_session, roster_json FROM push_subscriptions WHERE lane = ? AND endpoint > ? ORDER BY endpoint LIMIT ?",
+      args: ["hourly", after ?? "", BARRIER_FANOUT_BATCH],
     },
   ]);
   const subs = listed.rows
@@ -563,7 +565,7 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
     }))
     .filter((s) => s.endpoint.startsWith("https://") && s.p256dh && s.auth);
   totals.subs = subs.length;
-  if (!subs.length && offset === 0) {
+  if (!subs.length && after === null) {
     return { skipped: true, reason: "no-subs", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
   }
   // Generic copy for unlinked subs (D1): the server knows no done-state, so
@@ -624,10 +626,13 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   // with nothing sendable (every row filtered out) must advance, or the lane
   // would stall behind it forever.
   const stalled = subs.length > 0 && sent.length === 0 && dead.length === 0;
-  const nextOffset = stalled ? offset : offset + listed.rows.length;
+  const lastListed = listed.rows.length
+    ? textOf(listed.rows[listed.rows.length - 1][0])
+    : after;
+  const nextAfter = stalled ? after : lastListed;
   const done = !stalled && listed.rows.length < BARRIER_FANOUT_BATCH;
-  await writeBarrierCursor(env, slot, nextOffset, done);
-  const cappedCount = done ? 0 : Math.max(0, await laneSize(env) - nextOffset);
+  await writeBarrierCursor(env, slot, nextAfter, done);
+  const cappedCount = done ? 0 : await laneSizeAfter(env, nextAfter);
   return {
     skipped: false,
     reason: done ? "fanned-out" : "paged",
@@ -672,8 +677,8 @@ export async function runMinuteTick(
   return { barrier, purple, errors };
 }
 
-/** The hourly lane's page cursor; slot-scoped so each hour starts at 0. */
-type BarrierCursor = { slot: number; offset: number; done: boolean };
+/** The hourly lane's page cursor; slot-scoped so each hour starts fresh. */
+type BarrierCursor = { slot: number; after: string | null; done: boolean };
 const BARRIER_CURSOR_KEY = "hourly:cursor";
 
 async function readBarrierCursor(env: Env): Promise<BarrierCursor | null> {
@@ -684,7 +689,7 @@ async function readBarrierCursor(env: Env): Promise<BarrierCursor | null> {
     if (typeof d.slot !== "number" || !Number.isFinite(d.slot)) return null;
     return {
       slot: d.slot,
-      offset: typeof d.offset === "number" && Number.isFinite(d.offset) && d.offset >= 0 ? d.offset : 0,
+      after: typeof d.after === "string" ? d.after : null,
       done: d.done === true,
     };
   } catch {
@@ -692,9 +697,9 @@ async function readBarrierCursor(env: Env): Promise<BarrierCursor | null> {
   }
 }
 
-async function writeBarrierCursor(env: Env, slot: number, offset: number, done: boolean): Promise<void> {
+async function writeBarrierCursor(env: Env, slot: number, after: string | null, done: boolean): Promise<void> {
   try {
-    await env.PURPLE.put(BARRIER_CURSOR_KEY, JSON.stringify({ slot, offset, done }));
+    await env.PURPLE.put(BARRIER_CURSOR_KEY, JSON.stringify({ slot, after, done }));
   } catch (e) {
     // A lost cursor re-sends this page on the next tick; the card tag is the
     // same per slot, so a repeat replaces rather than re-alerts.
@@ -702,11 +707,14 @@ async function writeBarrierCursor(env: Env, slot: number, offset: number, done: 
   }
 }
 
-/** How many hourly rows exist, so a cap can be reported honestly. */
-async function laneSize(env: Env): Promise<number> {
+/** How many hourly rows sit after this page's last endpoint, for the report. */
+async function laneSizeAfter(env: Env, after: string | null): Promise<number> {
   try {
     const [counted] = await tursoPipeline(env, [
-      { sql: "SELECT COUNT(*) FROM push_subscriptions WHERE lane = ?", args: ["hourly"] },
+      {
+        sql: "SELECT COUNT(*) FROM push_subscriptions WHERE lane = ? AND endpoint > ?",
+        args: ["hourly", after ?? ""],
+      },
     ]);
     const raw = counted?.rows?.[0]?.[0];
     const n = raw && raw.type === "integer" ? Number(raw.value) : NaN;
@@ -1486,10 +1494,10 @@ async function writeSendBatch(
 
 /**
  * Paged-send cursor (see the block comment above). One record covers one
- * spawn: `offset` is the next subscriber row to send, `done` latches when the
+ * spawn: `after` is the last endpoint already listed, `done` latches when the
  * lane is exhausted. A new spawn overwrites it, so it needs no expiry.
  */
-type PurpleFanoutState = { spawnMs: number; offset: number; done: boolean };
+type PurpleFanoutState = { spawnMs: number; after: string | null; done: boolean };
 const PURPLE_FANOUT_KEY = "purple:fanout";
 /**
  * Sends per tick: 30 sends + ~5 KV/Turso subrequests stays under the free
@@ -1507,7 +1515,7 @@ async function readPurpleFanoutState(env: Env): Promise<PurpleFanoutState | null
     if (typeof d.spawnMs !== "number" || !Number.isFinite(d.spawnMs)) return null;
     return {
       spawnMs: d.spawnMs,
-      offset: typeof d.offset === "number" && Number.isFinite(d.offset) && d.offset >= 0 ? d.offset : 0,
+      after: typeof d.after === "string" ? d.after : null,
       done: d.done === true,
     };
   } catch {
@@ -1535,24 +1543,25 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
     return { skipped: true, reason: "no-spawn", spawn, subs: 0, sent: 0, pruned: 0 };
   }
   let state = await readPurpleFanoutState(env);
-  if (!state || state.spawnMs !== spawn) state = { spawnMs: spawn, offset: 0, done: false };
+  if (!state || state.spawnMs !== spawn) state = { spawnMs: spawn, after: null, done: false };
   if (state.done) {
     return { skipped: true, reason: "fired-already", spawn, subs: 0, sent: 0, pruned: 0 };
   }
-  // One page per tick. ORDER BY endpoint keeps the offset stable across ticks.
+  // One page per tick, keyset on the endpoint: writeSendBatch prunes dead rows
+  // from this page, and an OFFSET would then skip the rows that shifted down.
   const [page] = await tursoPipeline(env, [
     {
-      sql: "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE lane = ? ORDER BY endpoint LIMIT ? OFFSET ?",
-      args: ["purple", PURPLE_FANOUT_BATCH, state.offset],
+      sql: "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE lane = ? AND endpoint > ? ORDER BY endpoint LIMIT ?",
+      args: ["purple", state.after ?? "", PURPLE_FANOUT_BATCH],
     },
   ]);
   const pageLen = page.rows.length;
   if (pageLen === 0) {
     await env.PURPLE.put(
       PURPLE_FANOUT_KEY,
-      JSON.stringify({ spawnMs: spawn, offset: state.offset, done: true })
+      JSON.stringify({ spawnMs: spawn, after: state.after, done: true })
     );
-    return { skipped: true, reason: state.offset ? "fired-already" : "no-subs", spawn, subs: 0, sent: 0, pruned: 0 };
+    return { skipped: true, reason: state.after ? "fired-already" : "no-subs", spawn, subs: 0, sent: 0, pruned: 0 };
   }
   const subs = page.rows
     .map((r) => ({ endpoint: textOf(r[0]), p256dh: textOf(r[1]), auth: textOf(r[2]) }))
@@ -1595,7 +1604,7 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
     const done = pageLen < PURPLE_FANOUT_BATCH;
     await env.PURPLE.put(
       PURPLE_FANOUT_KEY,
-      JSON.stringify({ spawnMs: spawn, offset: state.offset + pageLen, done })
+      JSON.stringify({ spawnMs: spawn, after: textOf(page.rows[pageLen - 1][0]), done })
     );
     try {
       await writeSendBatch(env, sent, dead, now, "purple");

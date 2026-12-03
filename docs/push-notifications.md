@@ -130,7 +130,7 @@ CF Worker cron (* * * * * UTC == Taipei minute)
   → staleness guard (skip past :02:30 Taipei) → one bounded page from Turso
     (raw /v2/pipeline over fetch) → WebCrypto send, concurrency 20,
       VAPID JWT signed once per push origin per run
-  → the cursor carries the rest into :01; the purple lane waits those ticks
+  → the cursor carries the rest through the following ticks; the purple lane waits
 ```
 
 Full-worker fanout (amendment A1, proven 2026-09-17 — spike A landed FCM

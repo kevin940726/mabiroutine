@@ -16,6 +16,7 @@
  *   - names are batched: one pipeline request per page, not one per subscriber;
  *   - a transient failure holds the cursor so the next tick retries the page;
  *   - one subscriber with an unusable key does not stop the others;
+ *   - a page that prunes dead rows still reaches the tail (keyset, not offset);
  *   - the two lanes never page in the same tick, because they share the budget;
  *   - the window's real capacity (three pages = 120) is pinned, not assumed.
  *
@@ -63,14 +64,39 @@ async function subscriptionKeys() {
   return { p256dh: b64(new Uint8Array(raw)), auth: b64(auth) };
 }
 
-async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, status = 201, kv = {} } = {}) {
+async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, status = 201, kv = {} } = {}) {
   const keys = await subscriptionKeys();
-  const endpoints = Array.from({ length: subs }, (_, i) =>
-    `https://push.example/${String(i).padStart(4, "0")}`);
-  const purpleEndpoints = Array.from({ length: purpleSubs }, (_, i) =>
-    `https://push.example/purple/${String(i).padStart(4, "0")}`);
+  const lanes = {
+    hourly: Array.from({ length: subs }, (_, i) =>
+      `https://push.example/${String(i).padStart(4, "0")}`),
+    purple: Array.from({ length: purpleSubs }, (_, i) =>
+      `https://push.example/purple/${String(i).padStart(4, "0")}`),
+  };
+  // Rows the push service will answer 404/410 for, so the fanout prunes them
+  // and the next page faces a shorter table (the 2026-12-03 21:00 shape).
+  const dead = new Set();
+  if (deadEvery > 0) {
+    for (const list of Object.values(lanes)) {
+      list.forEach((e, i) => { if ((i + 1) % deadEvery === 0) dead.add(e); });
+    }
+  }
+  const info = new Map();
+  lanes.hourly.forEach((e, i) => {
+    const keyed = i < linked || dead.has(e);
+    info.set(e, {
+      p256dh: keyed ? keys.p256dh : "not-a-key",
+      auth: keyed ? keys.auth : "not-a-secret",
+      linkSession: i < linked ? `sess-${i}` : null,
+      roster: i < linked ? JSON.stringify([{ cid: "c1", name: "英雄" }]) : null,
+    });
+  });
+  for (const e of lanes.purple) {
+    info.set(e, { p256dh: keys.p256dh, auth: keys.auth, linkSession: null, roster: null });
+  }
+  const table = { hourly: [...lanes.hourly], purple: [...lanes.purple] };
   const store = new Map(Object.entries(kv));
   const sentTo = [];
+  const delivered = [];
   const pipelines = [];
   const fetches = [];
   const vapid = await crypto.subtle.generateKey(
@@ -87,11 +113,23 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, status = 201, kv 
     TURSO_AUTH_TOKEN: "test-token",
   };
   const untag = (v) => (v && typeof v === "object" ? v.value : v);
+  const row = (e) => {
+    const m = info.get(e);
+    return [
+      { type: "text", value: e },
+      { type: "text", value: m.p256dh },
+      { type: "text", value: m.auth },
+      m.linkSession ? { type: "text", value: m.linkSession } : { type: "null" },
+      m.roster ? { type: "text", value: m.roster } : { type: "null" },
+    ];
+  };
   globalThis.fetch = async (url, init) => {
     fetches.push(String(url));
     if (String(url).startsWith("https://push.example/")) {
       sentTo.push(String(url));
-      return { ok: status < 300, status, text: async () => "" };
+      const st = dead.has(String(url)) ? 410 : status;
+      if (st >= 200 && st < 300) delivered.push(String(url));
+      return { ok: st >= 200 && st < 300, status: st, text: async () => "" };
     }
     const body = JSON.parse(init.body);
     pipelines.push(body.requests.length);
@@ -99,23 +137,23 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, status = 201, kv 
       const q = request.stmt.sql;
       const a = request.stmt.args.map(untag);
       let rows = [];
-      if (q.includes("COUNT(*)")) {
-        rows = [[{ type: "integer", value: String(subs) }]];
+      if (q.startsWith("DELETE FROM push_subscriptions")) {
+        const [e, lane] = a;
+        table[lane] = table[lane].filter((x) => x !== e);
+      } else if (q.includes("COUNT(*)")) {
+        const lane = a[0];
+        const list = table[lane] ?? [];
+        const n = q.includes("endpoint > ?")
+          ? list.filter((e) => e > a[1]).length
+          : list.length;
+        rows = [[{ type: "integer", value: String(n) }]];
       } else if (q.includes("FROM push_subscriptions")) {
         const lane = a[0];
-        const list = lane === "purple" ? purpleEndpoints : endpoints;
-        const limit = Number(a[1] ?? list.length);
-        const offset = Number(a[2] ?? 0);
-        rows = list.slice(offset, offset + limit).map((e, i) => {
-          const idx = offset + i;
-          return [
-            { type: "text", value: e },
-            { type: "text", value: idx < linked ? keys.p256dh : "not-a-key" },
-            { type: "text", value: idx < linked ? keys.auth : "not-a-secret" },
-            idx < linked ? { type: "text", value: `sess-${idx}` } : { type: "null" },
-            idx < linked ? { type: "text", value: JSON.stringify([{ cid: "c1", name: "英雄" }]) } : { type: "null" },
-          ];
-        });
+        const list = table[lane] ?? [];
+        const page = q.includes("endpoint > ?")
+          ? list.filter((e) => e > a[1]).slice(0, Number(a[2]))
+          : list.slice(Number(a[2] ?? 0), Number(a[2] ?? 0) + Number(a[1] ?? list.length));
+        rows = page.map(row);
       } else if (q.includes("FROM sessions")) {
         rows = [[{ type: "integer", value: "1" }]];
       } else if (q.includes("FROM kv")) {
@@ -125,7 +163,7 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, status = 201, kv 
     });
     return { ok: true, status: 200, text: async () => JSON.stringify({ results }) };
   };
-  return { env, sentTo, pipelines, fetches, store };
+  return { env, sentTo, delivered, pipelines, fetches, store, table };
 }
 
 const realNow = Date.now;
@@ -170,6 +208,31 @@ const PAGE = 40;
   check("nobody is sent twice", sentTo.length, new Set(sentTo).size);
   check("the window's last tick reports completion", last.reason, "fanned-out");
   console.log(`     (${perTick.join(" + ")} subrequests over ${perTick.length} tick(s))`);
+}
+
+// 2b. A page that prunes dead rows must not skip the tail. This is the
+// 2026-12-03 21:00 failure: 12 dead rows were deleted from page 1, and the
+// offset cursor then pointed past 12 live subscribers. Keyset cannot.
+{
+  const DEAD_EVERY = 4;
+  const deadCount = Math.floor(LANE / DEAD_EVERY);
+  const { env, delivered, table } = await makeEnv({
+    subs: LANE, linked: LANE, deadEvery: DEAD_EVERY,
+  });
+  const pages = [];
+  let last = null;
+  for (let tick = 0; tick < TICKS; tick += 1) {
+    at(tick * 60);
+    last = await mod.runBarrierFanout(env);
+    pages.push(last);
+    if (last.reason === "fanned-out") break;
+  }
+  const pruned = pages.reduce((n, p) => n + p.pruned, 0);
+  check("the page pruned the dead rows it listed", pruned, deadCount);
+  check("every live subscriber is reached after the prune",
+    [delivered.length, new Set(delivered).size], [LANE - deadCount, LANE - deadCount]);
+  check("the table really shrank under the cursor", table.hourly.length, LANE - pruned);
+  console.log(`     (${pages.map((p) => `${p.sent} sent, ${p.pruned} pruned`).join("; ")})`);
 }
 
 // 3. A finished window is a no-op on later ticks in the same hour.
@@ -247,12 +310,33 @@ const PAGE = 40;
     fetches.length - before < FREE_SUBREQUEST_LIMIT, true);
 }
 
+// 6b. The purple lane uses the same keyset cursor, so a prune cannot skip it.
+{
+  const spawn = Date.parse("2026-12-03T12:10:10Z");
+  const schedule = JSON.stringify({
+    anchorMs: spawn - 36.25 * 3600_000,
+    nextMs: spawn,
+    windows: [],
+  });
+  const { env, delivered, table } = await makeEnv({
+    purpleSubs: 40, deadEvery: 4,
+    kv: { "purple:schedule": schedule },
+  });
+  at(0);
+  await mod.runPurpleFanout(env);
+  at(60);
+  const last = await mod.runPurpleFanout(env);
+  check("purple reaches the tail after a prune",
+    [delivered.length, new Set(delivered).size, table.purple.length, last.reason],
+    [30, 30, 30, "fanned-out"]);
+}
+
 // 7. A cursor left over from a previous hour must not skip this hour.
 {
   at(0);
   const { env, sentTo } = await makeEnv({
     subs: 10, linked: 10,
-    kv: { "hourly:cursor": JSON.stringify({ slot: 1, offset: 900, done: true }) },
+    kv: { "hourly:cursor": JSON.stringify({ slot: 1, after: "zzz", done: true }) },
   });
   const r = await mod.runBarrierFanout(env);
   check("a stale cursor starts fresh", [r.sent, sentTo.length], [10, 10]);
@@ -272,7 +356,7 @@ const PAGE = 40;
   const r = await mod.runBarrierFanout(env);
   const cursor = JSON.parse(await env.PURPLE.get("hourly:cursor"));
   check("a blip does not advance the cursor",
-    [r.sent, cursor.offset, cursor.done], [0, 0, false]);
+    [r.sent, cursor.after, cursor.done], [0, null, false]);
 }
 
 // 10. An unusable key on one subscriber does not stop the others.
