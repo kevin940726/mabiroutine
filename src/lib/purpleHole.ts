@@ -1,11 +1,12 @@
 // 深淵的黑色坑洞 (purple hole) schedule engine — pure functions, no React.
 //
-// Cycle: 36h15m between spawns. No observation shows maintenance affecting the
-// cycle (the pause read was falsified 2026-09-30 — see docs/purple-hole.md), so
-// the model dropped the pause (2026-10-07) and the grid is a plain fixed step:
-//   next = prev + PERIOD
-// Maintenance windows are used only to stand cards down (`isInMaintenance`);
-// they are not fed into the grid.
+// Cycle: 36h15m between spawns, but a maintenance window re-phases it
+// (2026-12-03: 4/4 intervals crossing a window are off-grid, 8/8 others are
+// exact). The grid is therefore valid only between windows, and the first
+// spawn after one arrives as a correction, not as `prev + PERIOD`:
+//   next = prev + PERIOD      (no window between)
+// Maintenance windows are used to stand cards down (`isInMaintenance`); they
+// are not an amount to shift the grid by.
 //
 // Two rays (2026-10-14): the anchor is the RECORD — the last spawn actually
 // observed — while a forward correction lives in its own `nextMs` slot
@@ -51,8 +52,9 @@ export function taipeiWall(y: number, mo: number, d: number, h: number, mi: numb
  * Hand-owned maintenance list (phase 2A — same discipline as all TW data):
  * dated entries, verified against the 維護公告 (~1 day before routine),
  * spent entries pruned in the same commit that adds new ones. These windows
- * are not fed into the schedule (pause model dropped 2026-10-07): they only
- * stand cards down while the game is down. The feed owns the full verified
+ * are suppression-only and mark where the 36h15m grid stops: a window
+ * re-phases the cycle (2026-12-03), so the grid is not extrapolated across one.
+ * They stand cards down while the game is down. The feed owns the full verified
  * list and the app/worker prefer it; this dated entry is only the
  * empty-KV/offline suppression baseline. Same-day emergencies go through a
  * code edit + push like everything else — no in-app override by design (the
@@ -85,8 +87,9 @@ export function normalizeWindows(windows: MaintenanceWindow[]): MaintenanceWindo
 /**
  * True while the game is inside a maintenance window (half-open [start, end)).
  * Both notification lanes stand down on this: a card fired while the game is
- * down names a spawn that cannot happen. It is not fed into the schedule: the
- * grid is computed without the windows (pause model dropped 2026-10-07).
+ * down names a spawn that cannot happen. It is not fed into the grid: the
+ * windows mark where the 36h15m grid stops (a window re-phases the cycle,
+ * 2026-12-03), they are not an amount to shift it by.
  * Suppression is only as good as the window list — unknown maintenance still
  * notifies.
  */

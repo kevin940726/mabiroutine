@@ -74,6 +74,16 @@ the cap and only matters if this app is ever monetized.
 | `0 * * * *` | :00 hourly | barrier fanout | `barrier fanout … fanned-out` / `past-cutoff` / `maintenance` / `no-subs` |
 | `* * * * *` | every minute | purple tick → fanout when a spawn is within 15 min (pages the lane, ~30 sends/tick) | `purple fanout … fanned-out` / `retry-pending` (page had zero deliveries, held for the next tick) / `no-spawn` / `maintenance` / `fired-already` |
 | `17 3,15 * * *` | 11:17 / 23:17 daily | Bahamut watcher → candidates → auto-apply | `purple watch … {"windows": N, "applied": bool}` |
+| `*/30 * * * *` | :00 and :30 | mmd-tw public schedule → forward correction / record | `mmd sync … {"written": bool, "reason": …}` |
+
+mmd's `GET /api/v1/abyss/schedule` (CORS `*`, `no-store`, no key, no query
+parameters) is the only pre-spawn source. A `isPrediction:false` entry is an open
+their probe confirmed: while it is still ahead it is written as `nextMs`; once it
+has opened it becomes the record with the old one as `prevMs`. Predictions fill
+`nextMs` only when no confirmed window is ahead. A locked doc (`auto:false`) is
+never touched, a payload that fails the contract publishes nothing, and the last
+good fetch is kept in `purple:mmd` for diagnosis. A rate limit answers 429 with
+`Retry-After`; the next tick simply tries again.
 
 Cron edits take ~15 min to propagate (CF-documented). Tail with
 `pnpm wrangler tail --config workers/mabiroutine-worker/wrangler.jsonc`.
@@ -254,11 +264,13 @@ a route to answer it.
    code push, all devices follow. This is the only input that moves the past
    (the past is the record's backward ray, so a doc whose record is stale shows
    that stale past until you record the newer one).
-7. **Maintenance windows** are not fed into the schedule (pause model dropped
-   2026-10-07): they only stand cards down while the game is inside one. Use
-   忽略 to drop a window from suppression, 修正 to change its bounds, and
-   re-anchor from an observed spawn (錨點 + 發佈, then 回復自動更新) when a
-   spawn drifts off the 36h15m grid.
+7. **Maintenance windows** are suppression-only, and a window re-phases the
+   cycle (2026-12-03): the grid holds only between windows, so the first spawn
+   after one will not match the previous `+ 36h15m` and must be corrected
+   (`next`) or recorded from a witnessed spawn (錨點 + 發佈, then 回復自動更新).
+   The window is not an amount to shift by. While the game is inside one they
+   stand cards down. Use 忽略 to drop a window from suppression, 修正 to change
+   its bounds.
 
 Rules of thumb on the page: unsure → don't publish. A window that is too wide
 suppresses a card that would have landed; one too narrow sends a card while the

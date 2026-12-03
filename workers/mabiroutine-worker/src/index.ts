@@ -743,6 +743,151 @@ export function parseMaintWindows(html: string): MaintenanceWindow[] {
   });
 }
 
+// ---- mmd-tw public schedule (v1) ----
+//
+// `GET https://mmd-tw.com/api/v1/abyss/schedule` is a documented, versioned
+// public endpoint (CORS `*`, `no-store`, no API key, no query parameters). It is
+// the first source that publishes a spawn BEFORE it happens with a per-entry
+// `isPrediction`: `false` means their probe confirmed it, `true` is their
+// 36h15m extrapolation. That matters because a maintenance window re-phases the
+// cycle, so the lattice alone cannot be trusted across one.
+//
+// What it may write: an exact future `opensAt` becomes the forward ray
+// (`nextMs`), never the record — the record is a past spawn, so a future one
+// would render a 已過 row for something that has not happened. A confirmed
+// window that has already opened becomes the record with the old one as
+// `prevMs`. Predictions are only used as the next value when no confirmed
+// window is ahead.
+//
+// Strict on every field: the endpoint is versioned and gates its own schema, so
+// anything unexpected means "do not publish" rather than "guess".
+
+const MMD_SCHEDULE_URL = "https://mmd-tw.com/api/v1/abyss/schedule";
+const MMD_UA = "mabiroutine-worker/0.1 (personal, low-volume)";
+const MMD_MIN_GAP_MS = 30_000;
+const MMD_STALE_MS = 6 * 3600_000;
+const PURPLE_WINDOW_MS = 9e5;
+
+type MmdWindow = { opens: number; closes: number; confirmed: boolean };
+type MmdSchedule = { status: string; readAt: number; windows: MmdWindow[]; confirmed: MmdWindow[] };
+
+export function parseMmdSchedule(raw: unknown, now: number): MmdSchedule | null {
+  if (!raw || typeof raw !== "object") return null;
+  const doc = raw as Record<string, unknown>;
+  if (doc.schemaVersion !== 1) return null;
+  const status = typeof doc.status === "string" ? doc.status : "";
+  if (!["open", "waiting", "maintenance", "unconfigured"].includes(status)) return null;
+  const readAt = Date.parse(String(doc.dataReadAt ?? ""));
+  if (!Number.isFinite(readAt) || now - readAt > MMD_STALE_MS) return null;
+  if (!Array.isArray(doc.upcoming)) return null;
+  const windows: MmdWindow[] = [];
+  for (const entry of doc.upcoming) {
+    if (!entry || typeof entry !== "object") return null;
+    const e = entry as Record<string, unknown>;
+    const opens = Date.parse(String(e.opensAt ?? ""));
+    const closes = Date.parse(String(e.closesAt ?? ""));
+    if (!Number.isFinite(opens) || !Number.isFinite(closes)) return null;
+    if (closes - opens !== PURPLE_WINDOW_MS) return null;
+    if (typeof e.isPrediction !== "boolean") return null;
+    windows.push({ opens, closes, confirmed: e.isPrediction === false });
+  }
+  windows.sort((a, b) => a.opens - b.opens);
+  return { status, readAt, windows, confirmed: windows.filter((w) => w.confirmed) };
+}
+
+async function readMmdState(env: Env): Promise<{ fetchedAt: number; sourceUpdatedAt: number } | null> {
+  try {
+    const v = (await env.PURPLE.get("purple:mmd", "json")) as unknown;
+    if (!v || typeof v !== "object") return null;
+    const o = v as Record<string, unknown>;
+    if (typeof o.fetchedAt !== "number" || typeof o.sourceUpdatedAt !== "number") return null;
+    return { fetchedAt: o.fetchedAt, sourceUpdatedAt: o.sourceUpdatedAt };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The feed change this payload implies, or null when nothing should move.
+ * Pure so the gate can pin it without KV or the network.
+ */
+export function planFromMmd(
+  schedule: MmdSchedule,
+  feed: { anchorMs: number; prevMs: number | null; nextMs: number | null },
+  now: number
+): { anchorMs: number; prevMs: number | null; nextMs: number | null } | null {
+  if (schedule.status !== "open" && schedule.status !== "waiting") return null;
+  if (schedule.windows.length === 0) return null;
+  if (!(feed.anchorMs > 0)) return null;
+
+  const started = schedule.confirmed
+    .filter((w) => w.opens <= now)
+    .sort((a, b) => a.opens - b.opens)
+    .pop();
+  const recordOpens = started && started.opens > feed.anchorMs ? started.opens : null;
+  const after = recordOpens ?? feed.anchorMs;
+
+  const ahead = schedule.windows.filter((w) => w.opens > after);
+  const exact = ahead.find((w) => w.confirmed) ?? ahead[0];
+  const nextMs = exact ? exact.opens : null;
+
+  if (recordOpens === null && nextMs === feed.nextMs) return null;
+  if (recordOpens !== null && recordOpens === feed.anchorMs && nextMs === feed.nextMs) return null;
+  return {
+    anchorMs: recordOpens ?? feed.anchorMs,
+    prevMs: recordOpens === null ? feed.prevMs : feed.anchorMs,
+    nextMs,
+  };
+}
+
+export async function runMmdSync(env: Env): Promise<{ written: boolean; reason: string }> {
+  const now = Date.now();
+  const state = await readMmdState(env);
+  if (state && now - state.fetchedAt < MMD_MIN_GAP_MS) {
+    return { written: false, reason: "polled less than 30 s ago" };
+  }
+  const res = await fetch(MMD_SCHEDULE_URL, {
+    headers: { "User-Agent": MMD_UA, "Cache-Control": "no-store" },
+  });
+  if (!res.ok) throw new Error(`mmd ${res.status}`);
+  const raw = (await res.json()) as unknown;
+  const schedule = parseMmdSchedule(raw, now);
+  if (!schedule) {
+    await env.PURPLE.put("purple:mmd", JSON.stringify({ fetchedAt: now, bad: true }));
+    return { written: false, reason: "payload did not match the v1 contract" };
+  }
+  const sourceUpdatedAt = Date.parse(String((raw as Record<string, unknown>).sourceUpdatedAt ?? ""));
+  await env.PURPLE.put(
+    "purple:mmd",
+    JSON.stringify({
+      fetchedAt: now,
+      sourceUpdatedAt: Number.isFinite(sourceUpdatedAt) ? sourceUpdatedAt : now,
+      status: schedule.status,
+      readAt: schedule.readAt,
+      upcoming: schedule.windows,
+    })
+  );
+
+  const current = await readSchedule(env);
+  if (!current.auto) return { written: false, reason: "the doc is locked (auto=false)" };
+  const change = planFromMmd(schedule, current, now);
+  if (!change) return { written: false, reason: "nothing newer than the feed" };
+
+  const doc = parseScheduleDoc({
+    anchorMs: change.anchorMs,
+    prevMs: change.prevMs,
+    nextMs: change.nextMs,
+    windows: current.windows,
+    updatedAt: now,
+    updatedBy: "mmd",
+    auto: true,
+  });
+  if (!doc) return { written: false, reason: "the planned doc failed the publish gate" };
+  await env.PURPLE.put("purple:schedule", JSON.stringify(doc));
+  await appendHistoryBestEffort(env, scheduleHistoryEntries(current, doc));
+  return { written: true, reason: "published" };
+}
+
 export async function runPurpleWatch(env: Env): Promise<{ windows: number; applied: boolean }> {
   const res = await fetch(BAHAMUT_SEARCH_URL, { headers: { "User-Agent": WATCH_UA } });
   if (!res.ok) throw new Error(`bahamut ${res.status}`);
@@ -1863,6 +2008,14 @@ export default {
         console.log(`purple watch ${at}: ${JSON.stringify(await runPurpleWatch(env))}`);
       } catch (e) {
         console.log(`purple watch ${at} error: ${String(e)}`);
+      }
+      return;
+    }
+    if (event.cron === "*/30 * * * *") {
+      try {
+        console.log(`mmd sync ${at}: ${JSON.stringify(await runMmdSync(env))}`);
+      } catch (e) {
+        console.log(`mmd sync ${at} error: ${String(e)}`);
       }
       return;
     }

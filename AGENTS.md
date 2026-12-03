@@ -173,6 +173,7 @@ Each line below is when the gate fires and what its silence costs. The check lis
 - `test:drag` — after `dragRules.ts` or a drag handler. A row lands outside its own group or section.
 - `test:tap` — after `tapGate.ts`, `useGrabCounter.ts`, or any tile's click handler. One tap writes two rows, or a counter clears itself — invisible in review.
 - `test:purple` — after `purpleHole.ts`, the feed/admin doc shape, or a reminder lane. A correction rewrites the recorded past.
+- `test:mmd` — after `runMmdSync` / `planFromMmd` / `parseMmdSchedule` in `workers/mabiroutine-worker/src/index.ts`, the `*/30` cron in `wrangler.jsonc`, or anything that maps the mmd v1 payload onto the feed. It runs in production against live data: publishing a confirmed window into the record instead of the forward ray renders a 已過 row for a spawn that has not happened, and a parser that accepts a stale `dataReadAt` or a non-15-minute window publishes a wrong anchor.
 - `test:migrations` — after adding a `migratePersisted` step. A user's save loses progress; add a fixture block (A/B/C/D/E/F) proving it survives.
 - `test:sync` — after any persisted-write path: `src/sync/**`, `api/**`, `src/lib/reset.ts`, a `useAppStore` action that writes values or buckets, `applyResets` / `normalizeTaskBuckets` / `checkResets`, or a reminder lane (`hourlyReminders.ts`, `useHourlyReminders.ts`, `public/sw-push.js`, `workers/`). `node scripts/needs-live-sync.mjs` reads the diff and answers this for you. The live legs must pass for real, not skip (they need `pnpm dev:api` and the Chromium); a suppression or marker bug wipes a device.
 - `test:whatsnew` — after `CHANGELOG.md`, `CHANGELOG-zh_TW.md`, or `src/data/whatsNew.generated.json`. A release with no zh section is copy the player-facing record never wrote, a stale JSON is the drawer rendering the previous cut, and a reworded English heading orphans the marker the seen state keys on. It is the only reader of all three files.
@@ -194,5 +195,5 @@ repo root and load it per command with `node --env-file=.env.admin.local …`
 (never commit, log, or pass it as an argument; not the root `.env.local`, which
 `vercel env pull` overwrites). A schedule correction never needs `git push` or
 `worker:deploy`. Runbook: `docs/operations.md` §6; the suppression-only window
-model, why excluding a window errs safe, and the fixed 36h15m grid:
-`docs/purple-hole.md`.
+model, why excluding a window errs safe, and the 36h15m grid with where it
+stops (a maintenance window re-phases it): `docs/purple-hole.md`.

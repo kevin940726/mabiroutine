@@ -39,6 +39,7 @@ const GATES = [
   "test:drag",
   "test:tap",
   "test:purple",
+  "test:mmd",
   "test:migrations",
   "test:sync",
   "test:whatsnew",

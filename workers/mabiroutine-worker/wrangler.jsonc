@@ -5,9 +5,10 @@
   "compatibility_date": "2026-09-01",
   "observability": { "enabled": true },
   // UTC == Taipei minute (+8 fixed, no DST). Hourly barrier tick, flat
-  // 1-min purple check (arithmetic covers the 36h15m cycle), 2x/day watcher.
+  // 1-min purple check (arithmetic covers the 36h15m cycle), 2x/day watcher,
+  // 30-min mmd schedule sync (its confirmed window is the only pre-spawn truth).
   // Cron edits take up to ~15 min to propagate (CF-documented).
-  "triggers": { "crons": ["0 * * * *", "* * * * *", "17 3,15 * * *"] },
+  "triggers": { "crons": ["0 * * * *", "* * * * *", "17 3,15 * * *", "*/30 * * * *"] },
   "kv_namespaces": [{ "binding": "PURPLE", "id": "2c35b0732c9a4ebd8d3088824fdc9401" }],
   // Private distribution for the MabiRoutine Link beta: the seed and the two
   // packs are link-only, never a public release asset. The worker is the only

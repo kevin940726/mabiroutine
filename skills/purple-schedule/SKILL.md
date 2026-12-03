@@ -29,9 +29,20 @@ commit, no build, no deploy.
 
 ## Mental model
 
-- The cycle is **36h15m** (the pause model was dropped 2026-10-07: no
-  observation shows maintenance affecting it). The timetable is two rays: the
-  **record ray** supplies the 過去 rows, a **correction ray** supplies 下次.
+- The cycle is **36h15m between maintenance windows**. A maintenance window
+  **re-phases** it (maintainer rule 2026-12-03; measured 12/12: every interval
+  crossing a window is off-grid at 0.54-0.68 x 36h15m, every interval without
+  one is an exact multiple). So the grid is valid only between windows, and the
+  first spawn after a window must be corrected with `next` or recorded from an
+  observation; never extrapolate a `+ 36h15m` across a window. The timetable is
+  two rays: the **record ray** supplies the 過去 rows, a **correction ray**
+  supplies 下次.
+- **The exact time comes from mmd, not the lattice.** mmd-tw's public v1 schedule
+  marks each entry `isPrediction`; a `false` entry is one their probe confirmed,
+  and it can be up to a day ahead. The worker's 30-min sync publishes it on the
+  forward ray while it is ahead and records it once it has opened. Between those
+  confirmations the lattice is the only estimate, which is exactly why a window
+  re-phase must not be extrapolated.
 - The record is up to two explicit points: `anchorMs` (the last observed
   spawn) and `prevMs` (the spawn recorded before it). Below `prevMs` the
   timetable derives backward at 36h15m; without `prevMs` it derives from the

@@ -14,6 +14,7 @@
     "test:drag": "node scripts/check-drag-rules.mjs",
     "test:tap": "node scripts/check-tap-gate.mjs",
     "test:purple": "node scripts/check-purple.mjs",
+    "test:mmd": "node scripts/check-mmd.mjs",
     "check": "node scripts/check-all.mjs",
     "test:sync": "node scripts/check-sync.mjs",
     "gen-splash": "node scripts/gen-splash.cjs",

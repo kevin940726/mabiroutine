@@ -4,6 +4,12 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+### Features
+- The purple-hole countdown is now exact before the spawn: mmd-tw's public schedule API marks an open it has confirmed, and the worker publishes that time instead of the 36h15m estimate, so the 下次 time no longer drifts after a maintenance re-phase.
+
+### Chores
+- Purple-hole timing now records that a maintenance window re-phases the 36h15m cycle: on the recorded chain every interval crossing a window is off-grid (20.6, 19.4, 24.7, 21.5 h) and every interval without one is an exact multiple, so the grid holds only between windows and the first spawn after one is a correction or a recorded spawn. The 2026-10-07 "maintenance does not affect the cycle" decision is reversed; no runtime behaviour changes.
+
 ## 2026-11-30 — Stale-hash art fallback
 <!-- whats-new: none -->
 

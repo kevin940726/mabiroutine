@@ -5,8 +5,21 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
 
 ## Schedule (feed-owned since 2026-09-18)
 
-- Cycle 36h15m. No observation shows maintenance affecting it, so the pause
-  model was dropped (2026-10-07). Spawns are two rays (2026-10-14): the record
+- Cycle 36h15m **between maintenance windows**. A maintenance re-phases the
+  cycle: measured on the recorded chain 2026-11-04 → 12-02, every interval that
+  crosses a window is off-grid (20.6, 19.4, 24.7, 21.5 h) and every interval
+  that does not is an exact multiple of 36h15m (1x, 3x, 1x, 3x, 1x, 3x, 1x, 4x),
+  12 of 12. So the lattice is not extrapolated across a window.
+- **Exact pre-spawn time (2026-12-03):** mmd-tw's public
+  `GET https://mmd-tw.com/api/v1/abyss/schedule` publishes the schedule with a
+  per-entry `isPrediction`. `false` means their own probe confirmed that open, so
+  the worker's 30-min `mmd sync` publishes it as the forward correction
+  (`nextMs`) while it is still ahead, and as the record once it has opened.
+  Predictions are used only when no confirmed window is ahead. The worker is
+  strict: `schemaVersion` 1, a 15-minute window, a boolean `isPrediction`, a
+  known `status`, and a `dataReadAt` under 6 h old, or it publishes nothing.
+  That is the only source in the pipeline that knows a spawn before it happens;
+  the lattice is the fallback. Spawns are two rays (2026-10-14): the record
   lattice (`anchorMs`, backward) supplies the past, and an explicit correction
   (`nextMs`, 下次, forward) supplies the next spawn and onward when set;
   without one the rays degenerate to the old single lattice. Windows come from
@@ -33,7 +46,7 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
 - **Phase 1 (shipped):** local page-timer notification, 36h15m cycle,
   `purple_hole` flag, daily tracker row (max 3/char, spawn-day only),
   timetable popover.
-- **Phase 2 (SHIPPED 2026-09-18; pause model dropped 2026-10-07):** worker
+- **Phase 2 (SHIPPED 2026-09-18; maintenance re-phase recorded 2026-12-03):** worker
   watcher parses Bahamut into candidates, auto-applies published windows, and
   keeps per-window admin overrides/tombstones — now curating the SUPPRESSION
   list only. Runbook: `docs/operations.md`.
@@ -50,7 +63,19 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
 - Notification: separate lane (store v19 `purpleHoleReminders`, card tag `mabi-purple`), local page-timer fires exactly 15 min early, catch-up allowed, no silence cutoff. Card title `深淵的黑色坑洞即將出現`; body `女神庭園、冰霜峽谷、雲海曠野各生成一個，預計 XX 分鐘後出現。` (live minutes: 15 on schedule, fewer on catch-up; no character names — deliberate, decided 09-17, tested end-to-end). Server-lane (closed-app) lead is near-exact by design: first 1-min cron tick inside the window, so 14–15 min (was 1–15 min on the 15-min tick — the 8-min card for the ~14:38 spawn on 2026-09-19 was that old design working). Both lanes stand down inside a maintenance window (`isInMaintenance` on the feed windows): the page timer skips that spawn and arms the next, the server tick reports `maintenance` without moving the fanout cursor, so post-window ticks resume the same spawn's remaining pages.
 - Server-lane paging (2026-09-30): the fanout sends one page (~30 subs) per tick so a single invocation stays under the Workers free-plan 50-subrequest cap, and the `purple:fanout` cursor doubles as the fire-once guard (any 2xx counts as delivered). Before this the one-shot run threw past 50 subs (58 on 2026-09-30) *before* stamping the guard, so the 1-min tick re-sent the first ~48 subs every minute.
 - Maintenance feed + no-commit timetable updates: shipped (phase 2 + 3B) — runbook in `docs/operations.md`.
-- Pause model dropped (2026-10-07): no observation shows maintenance affecting the cycle, so the grid is a plain `anchor + n × 36h15m`. The 2026-09-30 evidence (a leg that crossed a window landed ~13h from either reading, and the 2026-10-08 spawn is a clean `anchor + 5 × 36h15m`) showed the shift is not a function of the window. Maintenance windows are suppression-only: `isInMaintenance` stands cards down while the game is down; they are not fed into the grid. Re-anchor by hand when a spawn drifts from the grid (錨點 + 發佈, then 回復自動更新). Quick fixes on `/admin` (§6): 忽略 a window (drop it from suppression), 修正 its bounds, or re-anchor.
+- Maintenance re-phases the cycle (maintainer, 2026-12-03; reverses the
+  2026-10-07 "pause model dropped" reading). Measured on the recorded chain
+  2026-11-04 → 12-02: the four intervals that cross a maintenance window are all
+  off-grid (20.643, 19.437, 24.694, 21.519 h = 0.54-0.68 × 36h15m) and the eight
+  that do not are all exact multiples (1x, 3x, 1x, 3x, 1x, 3x, 1x, 4x), 12 of
+  12. The 2026-10-07 decision rested on the 2026-09-30 leg and the 2026-10-08
+  spawn only; neither is a counter-example to this split. The
+  grid is therefore valid only between windows, and the first spawn after one
+  must be corrected (`next`) or recorded from a witnessed spawn. Windows stay
+  suppression-only in the engine: they mark where the grid stops, not an amount
+  to shift it by. Re-anchor by hand when a spawn drifts from the grid (錨點 +
+  發佈, then 回復自動更新). Quick fixes on `/admin` (§6): 忽略 a window (drop it
+  from suppression), 修正 its bounds, or re-anchor.
 - Corrections freeze the past (2026-10-14, maintainer rule): a next-spawn correction must not rewrite the previously recorded past, so the feed doc pairs the record (`anchorMs`, the last observed spawn, plus `prevMs`, the spawn recorded before it) with an explicit next (`nextMs`); a correction swaps only the next spawn and everything after it, and the timetable's 過去 rows stay byte-identical until an explicit re-anchor. The skill's `next <t>` is the correction verb; `anchor <t> [prev]` is the only verb that moves the record. Two follow-ups decided in the same pass: a passed correction that the record does not cover is *refused* at publish (409, naming the spawn to record first; folding it into the record unseen was rejected), and `prevMs` exists so the row behind a recorded spawn is exact across a seam (the maintained records are not always 36h15m apart). Background: the 2026-10-14 correction (next spawn 10-14 14:10:09) was published as a re-anchor, which moved the past rows from 10-13 15:41:02 / 10-12 03:26:02 to 10-13 01:55:09 / 10-11 13:40:09; the endorsed record (anchor 10-13 15:41:02, prev 10-12 03:26:02, next 10-14 14:10:09) is restored once the build carrying the fields is deployed, because a pre-field client ignores them and derives from the anchor alone.
 - Feed refresh (2026-09-30): boot-only was the gap for always-open apps (the app is never closed, so a long-lived tab could sit on an indefinitely stale timetable). Now refreshed at boot + every 30 min + foreground return + reconnect + popover open, all coalesced through one throttled (60s gap) single-flight call. A no-change response is a no-op apply that notifies nobody.
 - Same local-only rules as the hourly lane: never synced, never sent anywhere, page-open-only.
@@ -73,8 +98,11 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
   09:00): Bahamut reposts are snapshots — only the official post is edited on
   overrun. Candidates are therefore *scheduled* windows (earliest-possible);
   whoever confirms checks the newest replies for 延長 bumps first.
-- Legs tile continuously from the anchor at a fixed 36h15m; windows are not fed
-  into them (pause model dropped 2026-10-07). Windows still should not be
+- Legs tile continuously from the anchor at a fixed 36h15m **between
+  maintenance windows**; a window re-phases the cycle, so the leg that would
+  cross one is replaced by a correction (see the 2026-12-03 entry). Windows do
+  not shift the grid by their own duration and are not fed into it. They still
+  should not be
   pruned while they matter for suppression, but they are not part of the
   schedule.
 - Dropped, not parked: official-API scraper, Wednesday-rule default (the feed
@@ -108,8 +136,9 @@ Reminders graduated 2026-09-19: no flag, bells show for everyone.
 - [x] First server purple card observed 2026-09-19 (~14:38 spawn, 8-min lead — closed-app proof, variable lead confirmed by design)
 - [x] Client auto-refresh: boot + 30 min + foreground + reconnect + popover open (2026-09-30)
 - [x] Maintenance fallback pruned to the current routine: spent 9/23 prediction dropped, 9/30 watcher-verified window (06:00–10:00) mirrored (2026-09-30)
-- [x] Pause model dropped (2026-10-07): the cycle is a fixed 36h15m, windows are suppression-only, and the grid was re-set (next spawn 2026-10-08 06:59:35)
+- [x] Pause model dropped (2026-10-07): the cycle is a fixed 36h15m, windows are suppression-only, and the grid was re-set (next spawn 2026-10-08 06:59:35); **superseded 2026-12-03 by the maintenance re-phase**
 - [x] Corrections freeze the past (2026-10-14): `nextMs` + `prevMs` on the feed, `/admin` (下次出沒 / 前一筆) and the skill (`next`, `anchor [prev]`), the 409 supersede guard, with `test:purple` pinning the two rays
+- [x] Maintenance re-phase recorded (2026-12-03): 4/4 intervals crossing a window are off-grid (0.54-0.68 × 36h15m), 8/8 others exact; the grid holds only between windows and the first spawn after one is a correction or a recorded spawn
 
 ## Todos
 
