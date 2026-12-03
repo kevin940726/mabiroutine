@@ -71,19 +71,29 @@ the cap and only matters if this app is ever monetized.
 
 | Cron (UTC) | Taipei | Job | Healthy log line |
 |---|---|---|---|
-| `0 * * * *` | :00 hourly | barrier fanout, one bounded batch | `barrier fanout … fanned-out` (with `capped` when the lane exceeds the batch) / `past-cutoff` / `maintenance` / `no-subs` |
-| `* * * * *` | every minute | purple tick → fanout when a spawn is within 15 min (pages the lane, ~30 sends/tick) | `purple fanout … fanned-out` / `retry-pending` (page had zero deliveries, held for the next tick) / `no-spawn` / `maintenance` / `fired-already` |
+| `* * * * *` | every minute | barrier page inside :00-:02:00, then the purple ticket → fanout when a spawn is within 15 min | `barrier fanout … paged` / `fanned-out` / `past-cutoff` / `maintenance` / `no-subs`; `purple fanout … fanned-out` / `retry-pending` / `no-spawn` / `maintenance` / `fired-already` |
 | `17 3,15 * * *` | 11:17 / 23:17 daily | Bahamut watcher → candidates → auto-apply | `purple watch … {"windows": N, "applied": bool}` |
 | `*/30 * * * *` | :00 and :30 | mmd-tw public schedule → forward correction / record | `mmd sync … {"written": bool, "reason": …}` |
 
 The hourly fanout sends one bounded page (`BARRIER_FANOUT_BATCH`, 40) per
-invocation: the account is on the Workers free plan, where the subrequest limit
-is **50 per invocation** (paid is 10,000), so a 56-subscriber lane cannot fit in
-one run. The per-minute cron carries the pages inside the :00-:02:30 window and a
-slot-scoped `hourly:cursor` tracks the offset, resetting each hour. A page
-measures 44 subrequests for 40 sends. The 2026-12-03 11:00 failure was 56
-subscribers in one invocation (~61 subrequests) throwing before the report was
-written, so nobody got a card at 11:00 or 20:00.
+invocation, driven from the **per-minute** cron: the account is on the Workers
+free plan where the subrequest limit is **50 per invocation** (paid is 10,000),
+so a 56-subscriber lane cannot fit in one run. The card is only useful before
+`:02:00`, which gives **two usable per-minute ticks** (`:00` and `:01`; a tick at
+`:02:00` sits on the cutoff and any delay makes it a clean miss), so one window
+covers `40 × 2 = 80` subscribers. A 56-subscriber lane finishes in two ticks (44
+then 19 subrequests). A slot-scoped `hourly:cursor` tracks the offset and resets
+each hour, and a done cursor makes later ticks a no-op.
+
+Both lanes share that tick's budget, so at most one pages: a barrier page owns
+`:00` and `:01` and the purple lane resumes at `:02`. Purple loses at most two of
+its ~15 lead ticks and its cursor is untouched, so a card is delayed, never
+skipped.
+
+The 2026-12-03 11:00 and 20:00 failures were the old single-run fanout sending
+all 56 at once (~61 subrequests) and throwing before it could write its report,
+so nobody got a card either hour. The old hourly cron (`0 * * * *`) is gone: one
+tick per hour could not page the lane.
 
 mmd's `GET /api/v1/abyss/schedule` (CORS `*`, `no-store`, no key, no query
 parameters) is the only pre-spawn source. A `isPrediction:false` entry is an open
@@ -135,9 +145,10 @@ dispatch, one `worker:deploy` (cron propagation ~15 min).
 Outcome 2026-10-03: FALSIFIED — the ~58s phase is per-cron, not constant.
 The `:59` tick stamped `scheduledTime 1791032351` (20:59:11 Taipei, not
 :59:00) and fired 20:59:17 Taipei (+6s, wall 2.5s), so cards land ≈:59:20,
-~40s early and no longer paired with the :00 soft ping. Reverted to
+~40s early and no longer paired with the :00 soft ping. Reverted at the time to
 `0 * * * *` (cron + dispatch + guard carve-out all back); server cards land
-:01 again until a better approach turns up.
+:01 again until a better approach turns up. That hourly cron was itself removed
+on 2026-12-03, when the fanout moved to the per-minute paging tick.
 
 ## 3. KV inventory (`PURPLE`, id `2c35b0732c9a4ebd8d3088824fdc9401`)
 

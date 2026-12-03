@@ -5,9 +5,8 @@
  * 10,000 paid). The run threw "Too many subrequests" before it could write its
  * report, so nobody got a card at 11:00 or 20:00.
  *
- * The fix is the purple lane's shape, which has worked since 2026-09-30: one
- * bounded page per invocation, a cursor carrying the rest through the
- * per-minute cron inside the :00-:02:30 window.
+ * The fix is the purple lane's shape: one bounded page per invocation, a cursor
+ * carrying the rest through the per-minute cron inside the :00-:02:00 window.
  *
  * What must hold:
  *   - ONE page of sends per run, sized so the run stays under 50 subrequests;
@@ -16,7 +15,9 @@
  *   - a cursor from a previous hour is ignored, so nobody is skipped;
  *   - names are batched: one pipeline request per page, not one per subscriber;
  *   - a transient failure holds the cursor so the next tick retries the page;
- *   - one subscriber with an unusable key does not stop the others.
+ *   - one subscriber with an unusable key does not stop the others;
+ *   - the two lanes never page in the same tick, because they share the budget;
+ *   - the window's real capacity (two pages = 80) is pinned, not assumed.
  *
  * Usage: `pnpm test:fanout` (also inside `pnpm check`).
  */
@@ -62,10 +63,12 @@ async function subscriptionKeys() {
   return { p256dh: b64(new Uint8Array(raw)), auth: b64(auth) };
 }
 
-async function makeEnv({ subs = 0, linked = 0, status = 201, kv = {} } = {}) {
+async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, status = 201, kv = {} } = {}) {
   const keys = await subscriptionKeys();
   const endpoints = Array.from({ length: subs }, (_, i) =>
     `https://push.example/${String(i).padStart(4, "0")}`);
+  const purpleEndpoints = Array.from({ length: purpleSubs }, (_, i) =>
+    `https://push.example/purple/${String(i).padStart(4, "0")}`);
   const store = new Map(Object.entries(kv));
   const sentTo = [];
   const pipelines = [];
@@ -99,9 +102,11 @@ async function makeEnv({ subs = 0, linked = 0, status = 201, kv = {} } = {}) {
       if (q.includes("COUNT(*)")) {
         rows = [[{ type: "integer", value: String(subs) }]];
       } else if (q.includes("FROM push_subscriptions")) {
-        const limit = Number(a[1] ?? subs);
+        const lane = a[0];
+        const list = lane === "purple" ? purpleEndpoints : endpoints;
+        const limit = Number(a[1] ?? list.length);
         const offset = Number(a[2] ?? 0);
-        rows = endpoints.slice(offset, offset + limit).map((e, i) => {
+        rows = list.slice(offset, offset + limit).map((e, i) => {
           const idx = offset + i;
           return [
             { type: "text", value: e },
@@ -124,10 +129,18 @@ async function makeEnv({ subs = 0, linked = 0, status = 201, kv = {} } = {}) {
 }
 
 const realNow = Date.now;
-Date.now = () => Date.parse("2026-12-03T12:00:10Z");
+// Pin to :00:10 of the event hour.
+const WINDOW_START = Date.parse("2026-12-03T12:00:10Z");
+let clock = WINDOW_START;
+Date.now = () => clock;
+const at = (sec) => { clock = WINDOW_START + sec * 1000; };
 
-// The real lane: 56 hourly subscribers. It cannot fit in one invocation.
+// The real lane: 56 hourly subscribers, over the 40-per-page free-plan budget.
 const LANE = 56;
+// Usable per-minute ticks inside :00:00-:02:00. The :02 tick sits at the
+// cutoff (120 s), so any delay turns it into a clean miss — two ticks, not three.
+const TICKS = 2;
+const PAGE = 40;
 
 // 1. A full page stays under the free-plan limit, measured not assumed.
 {
@@ -140,46 +153,106 @@ const LANE = 56;
   console.log(`     (${fetches.length} subrequests for ${r.sent} sends)`);
 }
 
-// 2. The whole lane completes over successive ticks, each under the limit.
+// 2. The whole lane completes across the window's ticks, each under the limit.
 {
   const { env, sentTo, fetches } = await makeEnv({ subs: LANE, linked: LANE });
-  let ticks = 0;
-  let last = null;
   const perTick = [];
-  while (ticks < 10) {
-    ticks += 1;
+  let last = null;
+  for (let tick = 0; tick < TICKS; tick += 1) {
+    at(tick * 60);
     const before = fetches.length;
     last = await mod.runBarrierFanout(env);
     perTick.push(fetches.length - before);
-    if (last.reason === "fanned-out" || last.reason === "fired-already") break;
+    if (last.reason === "fanned-out") break;
   }
   check("every tick stays under the limit", perTick.every((n) => n < FREE_SUBREQUEST_LIMIT), true);
-  check("the whole lane is reached", sentTo.length, LANE);
+  check("the whole lane is reached inside the window", sentTo.length, LANE);
   check("nobody is sent twice", sentTo.length, new Set(sentTo).size);
-  check("the last tick reports completion", last.reason, "fanned-out");
+  check("the window's last tick reports completion", last.reason, "fanned-out");
+  console.log(`     (${perTick.join(" + ")} subrequests over ${perTick.length} tick(s))`);
 }
 
-// 3. A finished hour is a no-op on later ticks.
+// 3. A finished window is a no-op on later ticks in the same hour.
 {
   const { env, sentTo } = await makeEnv({ subs: LANE, linked: LANE });
-  for (let i = 0; i < 6; i += 1) await mod.runBarrierFanout(env);
+  for (let tick = 0; tick < TICKS; tick += 1) {
+    at(tick * 60);
+    await mod.runBarrierFanout(env);
+  }
+  at(100);
   const after = await mod.runBarrierFanout(env);
   check("a done cursor stops further sends",
     [after.reason, sentTo.length], ["fired-already", LANE]);
 }
 
-// 4. A cursor left over from a previous hour must not skip this hour.
+// 4. The window closes: a tick at/after :02:00 sends nothing.
 {
-  const nowSlot = 497000;
+  at(130);
+  const { env, sentTo } = await makeEnv({ subs: LANE, linked: LANE });
+  const r = await mod.runBarrierFanout(env);
+  check("a tick past :02:00 is a clean miss",
+    [r.skipped, r.reason, sentTo.length], [true, "past-cutoff", 0]);
+  at(0);
+}
+
+// 5. The real capacity is two pages (80), and the tail past it is reported.
+{
+  const capacity = PAGE * TICKS;
+  check("the window's capacity covers 56", capacity >= LANE, true);
+  check("the window's capacity is 80", capacity, 80);
+  const { env, sentTo } = await makeEnv({ subs: 100, linked: 100 });
+  for (let tick = 0; tick < TICKS; tick += 1) {
+    at(tick * 60);
+    await mod.runBarrierFanout(env);
+  }
+  at(130);
+  const late = await mod.runBarrierFanout(env);
+  check("a lane past 80 leaves its tail unsent, cleanly",
+    [sentTo.length, late.reason], [80, "past-cutoff"]);
+}
+
+// 6. Both lanes in one tick: the barrier owns it and purple waits a minute.
+{
+  const spawn = Date.parse("2026-12-03T12:10:10Z");
+  const schedule = JSON.stringify({
+    anchorMs: spawn - 36.25 * 3600_000,
+    nextMs: spawn,
+    windows: [],
+  });
+  const { env, sentTo, fetches } = await makeEnv({
+    subs: LANE, linked: LANE, purpleSubs: 30,
+    kv: { "purple:schedule": schedule },
+  });
+  at(0);
+  const first = await mod.runMinuteTick(env);
+  check("a barrier page owns the shared tick",
+    [first.barrier?.reason, first.purple], ["paged", null]);
+  check("...and no purple card rides along",
+    sentTo.filter((e) => e.includes("/purple/")).length, 0);
+  at(60);
+  const second = await mod.runMinuteTick(env);
+  check("the second barrier page also owns its tick",
+    [second.barrier?.reason, second.purple], ["fanned-out", null]);
+  at(130);
+  const third = await mod.runMinuteTick(env);
+  check("purple resumes once the barrier window closes",
+    [third.barrier?.reason, third.purple?.sent], ["past-cutoff", 30]);
+  check("...and still fits the shared budget",
+    fetches.filter((u) => u.includes("/purple/")).length < FREE_SUBREQUEST_LIMIT, true);
+}
+
+// 7. A cursor left over from a previous hour must not skip this hour.
+{
+  at(0);
   const { env, sentTo } = await makeEnv({
     subs: 10, linked: 10,
-    kv: { "hourly:cursor": JSON.stringify({ slot: nowSlot - 1, offset: 900, done: true }) },
+    kv: { "hourly:cursor": JSON.stringify({ slot: 1, offset: 900, done: true }) },
   });
   const r = await mod.runBarrierFanout(env);
   check("a stale cursor starts fresh", [r.sent, sentTo.length], [10, 10]);
 }
 
-// 5. Names come from ONE pipeline request per page, not one per subscriber.
+// 8. Names come from ONE pipeline request per page, not one per subscriber.
 {
   const { env, pipelines } = await makeEnv({ subs: 40, linked: 40 });
   await mod.runBarrierFanout(env);
@@ -187,7 +260,7 @@ const LANE = 56;
   check("one batched name lookup for the page", batched.length, 1);
 }
 
-// 6. A transient failure holds the cursor so the next tick retries the page.
+// 9. A transient failure holds the cursor so the next tick retries the page.
 {
   const { env } = await makeEnv({ subs: 10, linked: 10, status: 503 });
   const r = await mod.runBarrierFanout(env);
@@ -196,7 +269,7 @@ const LANE = 56;
     [r.sent, cursor.offset, cursor.done], [0, 0, false]);
 }
 
-// 7. An unusable key on one subscriber does not stop the others.
+// 10. An unusable key on one subscriber does not stop the others.
 {
   const { env, sentTo } = await makeEnv({ subs: 3, linked: 2 });
   const r = await mod.runBarrierFanout(env);
@@ -204,14 +277,14 @@ const LANE = 56;
     [r.sent, sentTo.length], [2, 2]);
 }
 
-// 8. An empty lane still reports no-subs.
+// 11. An empty lane still reports no-subs.
 {
   const { env } = await makeEnv({ subs: 0 });
   const r = await mod.runBarrierFanout(env);
   check("empty lane -> no-subs", [r.skipped, r.reason], [true, "no-subs"]);
 }
 
-// 9. The old shape must fail this budget, or the gate proves nothing.
+// 12. The old shape must fail this budget, or the gate proves nothing.
 {
   const oldCost = 1 + LANE + LANE + 1;
   check("the 2026-12-03 shape exceeds the free limit",

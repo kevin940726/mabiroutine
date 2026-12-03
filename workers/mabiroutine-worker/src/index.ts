@@ -314,7 +314,7 @@ export type FanoutReport = {
   skipped: boolean;
   reason: string;
   subs: number;
-  /** How many subs this run did NOT send to because of MAX_BARRIER_SENDS_PER_RUN. */
+  /** How many subs are still beyond this page (carried by the cursor to the next tick). */
   capped: number;
   sent: number;
   pruned: number;
@@ -502,20 +502,24 @@ function nameBody(undone: string[], names: string[]): { body: string; chars: str
  * task-only for generic cards; the page resolves the first undone
  * character, like a char-less local card.
  */
-// Sends per page, sized to the FREE plan's 50-subrequests-per-invocation limit
-// (Workers docs: 50 free, 10,000 paid; the account is free). A page costs
-// 1 KV schedule read + 1 KV cursor read + 1 lane read + 1 batched name lookup +
-// N pushes + 1 write batch + 1 KV cursor write = N + 6, so 40 leaves headroom.
+// Sends per invocation, sized to the FREE plan's 50-subrequests-per-invocation
+// limit (Workers docs: 50 free, 10,000 paid; this account is free). A page of 40
+// measures 44 HTTP subrequests (Turso + push) plus at most 3 KV operations.
 //
-// Why paging and not one big run: the lane is 56 subscribers and a single
-// invocation may not exceed 50 subrequests, so 56 pushes can never fit. The
-// 2026-12-03 11:00 failure was exactly that (61 subrequests for 56 subs) —
-// "Too many subrequests" before the report was written, nobody got a card.
+// Paging needs ticks, and the per-minute cron is the only thing that can supply
+// them: the card is useful only before :02:00 (a card after that sends someone
+// to a finished event), so the window is :00:00-:02:00. That is TWO usable
+// ticks — a tick at :02:00 is already at the cutoff and any delay past it turns
+// the run into a clean miss — i.e. BARRIER_FANOUT_BATCH * 2 = 80 subscribers.
+// The gate pins that a lane past 80 leaves its tail unsent, so the ceiling is
+// never mistaken for unlimited.
 //
-// The hourly card only matters before :02:30, and the run refuses after 120 s,
-// so the pages ride the per-minute cron inside that window (the same shape as
-// the purple lane, which has run this way since 2026-09-30).
+// The 2026-12-03 11:00 failure was the old code sending all 56 at once (~61
+// subrequests, over the free 50) and throwing before it could report, so nobody
+// got a card at 11:00. 2026-12-03 20:00 threw again for the same reason.
 const BARRIER_FANOUT_BATCH = 40;
+/** Usable per-minute ticks inside :00:00-:02:00 (the :02 tick is at the cutoff). */
+const BARRIER_TICKS_PER_WINDOW = 2;
 
 export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const now = Date.now();
@@ -635,6 +639,37 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
     generic: totals.generic,
     silenced: totals.silenced,
   };
+}
+
+/**
+ * One per-minute tick. Both lanes share the invocation's 50-subrequest budget
+ * (free plan), so at most one of them pages: a full barrier page (44 HTTP
+ * subrequests) plus a purple page (30 sends) would throw and lose both. The
+ * barrier has only two usable ticks before its cutoff, while the purple lane
+ * has a 15-minute lead, so a barrier page owns the tick and purple resumes on
+ * the next one — its cursor is untouched, so nobody is skipped, only delayed.
+ *
+ * Errors are returned rather than thrown so one lane's failure cannot stop the
+ * other, and the caller logs them.
+ */
+export async function runMinuteTick(
+  env: Env,
+): Promise<{ barrier: FanoutReport | null; purple: PurpleFanoutReport | null; errors: string[] }> {
+  const errors: string[] = [];
+  let barrier: FanoutReport | null = null;
+  try {
+    barrier = await runBarrierFanout(env);
+  } catch (e) {
+    errors.push(`barrier: ${String(e)}`);
+  }
+  if (barrier && !barrier.skipped) return { barrier, purple: null, errors };
+  let purple: PurpleFanoutReport | null = null;
+  try {
+    purple = await runPurpleFanout(env);
+  } catch (e) {
+    errors.push(`purple: ${String(e)}`);
+  }
+  return { barrier, purple, errors };
 }
 
 /** The hourly lane's page cursor; slot-scoped so each hour starts at 0. */
@@ -2154,20 +2189,17 @@ export default {
 
   async scheduled(event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
     const at = new Date(event.scheduledTime).toISOString();
-    if (event.cron === "0 * * * *") {
-      try {
-        console.log(`barrier fanout ${at}: ${JSON.stringify(await runBarrierFanout(env))}`);
-      } catch (e) {
-        console.log(`barrier fanout ${at} error: ${String(e)}`);
-      }
-      return;
-    }
     if (event.cron === "* * * * *") {
-      try {
-        console.log(`purple fanout ${at}: ${JSON.stringify(await runPurpleFanout(env))}`);
-      } catch (e) {
-        console.log(`purple fanout ${at} error: ${String(e)}`);
+      // Both lanes share this tick and its subrequest budget; runMinuteTick
+      // gives the tick to the barrier when it has a page to send.
+      const { barrier, purple, errors } = await runMinuteTick(env);
+      if (barrier && !barrier.skipped) {
+        console.log(`barrier fanout ${at}: ${JSON.stringify(barrier)}`);
       }
+      if (purple) {
+        console.log(`purple fanout ${at}: ${JSON.stringify(purple)}`);
+      }
+      for (const e of errors) console.log(`minute tick ${at} error: ${e}`);
       return;
     }
     if (event.cron === "17 3,15 * * *") {

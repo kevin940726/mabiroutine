@@ -71,6 +71,14 @@ shared; only the store slice and copy differ. Card names no one: title
 - Correction (2026-09-16): an earlier draft claimed a "2.5-hour window".
   Wrong — :00 → :02:30 is 150 seconds. This single correction is why the
   trigger decision (§5 D3) favors punctuality over convenience.
+- **Open discrepancy (2026-12-03, maintainer):** the maintainer reports the
+  barrier opening at **XX:03:00**, not XX:02:30. The code and this section still
+  carry :02:30 from the 2026-09 verification, and nothing in the repo re-measured
+  it since. If :03:00 is right, `EVENT_SEC_PAST_HOUR` should be 180 and the
+  staleness cutoff :03:00, which also widens the fanout's paging window from
+  three ticks to four. Do not change the constant on a guess: confirm the actual
+  opening time in game (or from a spawn/bell frame) first, then update
+  `EVENT_SEC_PAST_HOUR`, the copy that names the time, and this section together.
 
 ### 3b. Platform — free tiers only, Hobby limits verified 2026-09
 
@@ -120,10 +128,11 @@ flips. Any Phase 1 subscribe flow must preserve this ordering; never call
 ## 4. Architecture (Phase 1+)
 
 ```
-CF Worker cron (0 * * * * UTC == Taipei :00)
-  → staleness guard (skip past :02:00 Taipei) → read subs from Turso
+CF Worker cron (* * * * * UTC == Taipei minute)
+  → staleness guard (skip past :02:00 Taipei) → one bounded page from Turso
     (raw /v2/pipeline over fetch) → WebCrypto send, concurrency 20,
       VAPID JWT signed once per push origin per run
+  → the cursor carries the rest into :01; the purple lane waits those ticks
 ```
 
 Full-worker fanout (amendment A1, proven 2026-09-17 — spike A landed FCM
@@ -267,12 +276,12 @@ store v19) with the usual migrate + fixture discipline from AGENTS.md.
 2. Turso `push_subscriptions` table + migration (follow `api/_db` patterns).
 3. `POST /api/push/subscribe` (VAPID sub + platform; rate-limit like session
    POST), `DELETE` on bell-off; 404/410 prune inside fanout.
-4. Worker hourly tick: staleness guard (§4, skip past :02:00) → Turso
+4. Worker per-minute tick: staleness guard (§4, skip past :02:00) → Turso
    read → concurrent send (20, JWT cached per origin) → 404/410 prune +
    `last_sent_at` stamp, all in `workers/mabiroutine-worker` (imports
    timing/tag from `src/lib/hourlyReminders.ts` — one module, two runtimes).
-5. `workers/mabiroutine-worker` (same repo, wrangler, `0 * * * *` + purple
-   + watcher crons) deployed MANUALLY (`pnpm worker:deploy` — CI dropped
+5. `workers/mabiroutine-worker` (same repo, wrangler, `* * * * *` + watcher
+   + mmd crons) deployed MANUALLY (`pnpm worker:deploy` — CI dropped
    2026-09-18; versioned deploys, never dashboard-edit per CF's own warning).
 6. Client: flag gate (§6) + subscribe/unsubscribe wiring that
    preserves the §3e gesture chain; bell copy unchanged until proven.
