@@ -163,10 +163,19 @@ decode (a leftover from an old key pair — pruned on sight, since no send can
 ever succeed), and the stale prune below.
 
 **`last_sent_at` is current:** any 2xx from a push service stamps it. The hourly
-lane counted only `201` until 2026-12-03, so a `200` looked like a failed send
-and never advanced the cursor or the stamp. That is why 7 `web.push.apple.com`
-rows read 2026-10-21 for weeks. Fixed; the fanout logs `push status <lane>:
-<code>x<count>` so the next investigation starts from numbers.
+lane counted only `201` until 2026-12-03; that is fixed (200/201/202 all count),
+but it was **not** the cause of the stale rows below.
+
+**Open, unexplained (2026-12-03):** 12 rows (all `web.push.apple.com`) read
+2026-10-21 or NULL for six weeks, and the obvious suspect — the 201-only count
+hiding a 200 — was disproved by the 22:00 run: the worker live at that moment
+still used `status === 201`, and all 15 Apple rows stamped, so Apple answers
+201. What the data does say: the 7 oldest share the exact timestamp
+2026-10-21 05:00, i.e. the last fanout that completed for them, and the lane held
+only ~17 rows then, so a subrequest overflow cannot explain it either. Every row
+in the lane is stamped as of 2026-12-03 22:00. If it recurs, the `push status
+<lane>: <code>x<count>` log line is the first thing to read; do not assume the
+201-only history caused it.
 
 **The prune (2026-12-03, `pruneStaleSubscriptions`).** A row is deleted when
 both hold: nothing has been sent to it for **30 days** (`COALESCE(last_sent_at,

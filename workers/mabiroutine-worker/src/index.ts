@@ -626,12 +626,16 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
       return { endpoint: sub.endpoint, status: -1 };
     }
   });
-  // Any 2xx counts as delivered: services answer 200/201/202, and counting
-  // only 201 (as this lane did until 2026-12-03) makes a successful send look
-  // like no send at all — invisible to `sent`, to the cursor's stall guard and
-  // to last_sent_at. The purple lane was fixed in 2026-09-30 (bb1e4f1) and the
-  // hourly lane kept the bug; 7 web.push.apple.com rows have sat un-stamped
-  // since 2026-10-21 because of it.
+  // Any 2xx counts as delivered: services answer 200/201/202, and a successful
+  // send must advance `sent`, the stall guard and last_sent_at. The purple lane
+  // was fixed in 2026-09-30 (bb1e4f1); the hourly lane kept the 201-only count
+  // until 2026-12-03.
+  //
+  // The 201-only count was NOT the cause of the Apple rows sitting un-stamped
+  // for six weeks. That was a wrong guess, disproved by the 22:00 run: the
+  // worker live at the time still used `status === 201`, and all 15 Apple rows
+  // stamped. The real cause is recorded in docs/operations.md §2a; do not
+  // "fix" a future stale-stamp mystery by blaming this line.
   const sent = statuses.filter((s) => s.status >= 200 && s.status < 300).map((s) => s.endpoint);
   const dead = statuses
     .filter((s) => s.status === 404 || s.status === 410)
