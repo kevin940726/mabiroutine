@@ -1,17 +1,22 @@
 /**
- * Pins the hourly barrier fanout, which shipped broken: it sent up to 500
- * subscribers in one run, each with its own Turso name lookup, so a full lane
- * cost `1 + 500 sends + 500 lookups + 1` subrequests against the paid plan's
- * 1000 ceiling. At 2026-12-03 11:00 it threw "Too many subrequests" before it
- * could write its report, and nobody got a card.
+ * Pins the hourly barrier fanout, which failed in production on 2026-12-03:
+ * 56 subscribers in one invocation cost ~61 subrequests, and the account is on
+ * the Workers FREE plan where the limit is 50 per invocation (docs: 50 free,
+ * 10,000 paid). The run threw "Too many subrequests" before it could write its
+ * report, so nobody got a card at 11:00 or 20:00.
  *
- * What must hold now:
- *   - name lookups are batched: one pipeline request per run, not per subscriber;
- *   - a run's subrequests stay under 1000 at the batch limit;
- *   - an empty lane reports `no-subs`;
- *   - a lane larger than the batch reports the overflow as `capped`, loudly;
- *   - nobody is sent to twice in one run;
- *   - one subscriber whose push cannot be built does not stop the others.
+ * The fix is the purple lane's shape, which has worked since 2026-09-30: one
+ * bounded page per invocation, a cursor carrying the rest through the
+ * per-minute cron inside the :00-:02:30 window.
+ *
+ * What must hold:
+ *   - ONE page of sends per run, sized so the run stays under 50 subrequests;
+ *   - the measured fetch count of a full page is under 50, at every lane size;
+ *   - a done cursor for this hour makes the run a no-op (no double-send);
+ *   - a cursor from a previous hour is ignored, so nobody is skipped;
+ *   - names are batched: one pipeline request per page, not one per subscriber;
+ *   - a transient failure holds the cursor so the next tick retries the page;
+ *   - one subscriber with an unusable key does not stop the others.
  *
  * Usage: `pnpm test:fanout` (also inside `pnpm check`).
  */
@@ -20,6 +25,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+
+const FREE_SUBREQUEST_LIMIT = 50;
 
 const dir = mkdtempSync(path.join(tmpdir(), "fanout-"));
 const out = path.join(dir, "worker.mjs");
@@ -46,13 +53,6 @@ function check(name, actual, expected) {
   console.log(`FAIL ${name}\n  expected ${e}\n  actual   ${a}`);
 }
 
-const json = (value) => ({
-  ok: true, status: 200,
-  json: async () => value,
-  text: async () => JSON.stringify(value),
-});
-
-/** A real subscription key pair: sendPush encrypts to it before the POST. */
 async function subscriptionKeys() {
   const pair = await crypto.subtle.generateKey(
     { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
@@ -62,21 +62,21 @@ async function subscriptionKeys() {
   return { p256dh: b64(new Uint8Array(raw)), auth: b64(auth) };
 }
 
-async function makeEnv({ subs = 0, linked = 0, status = 201, laneCount = null } = {}) {
+async function makeEnv({ subs = 0, linked = 0, status = 201, kv = {} } = {}) {
   const keys = await subscriptionKeys();
   const endpoints = Array.from({ length: subs }, (_, i) =>
     `https://push.example/${String(i).padStart(4, "0")}`);
-  const kv = new Map();
+  const store = new Map(Object.entries(kv));
   const sentTo = [];
-  const sql = [];
   const pipelines = [];
+  const fetches = [];
   const vapid = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
   const jwk = await crypto.subtle.exportKey("jwk", vapid.privateKey);
   const env = {
     PURPLE: {
-      get: async (key) => kv.get(key) ?? null,
-      put: async (key, value) => { kv.set(key, value); },
+      get: async (key, type) => { const v = store.get(key) ?? null; return type === "json" && typeof v === "string" ? JSON.parse(v) : v; },
+      put: async (key, value) => { store.set(key, value); },
     },
     VAPID_JWK: JSON.stringify(jwk),
     VAPID_SUBJECT: "mailto:test@example.invalid",
@@ -85,112 +85,137 @@ async function makeEnv({ subs = 0, linked = 0, status = 201, laneCount = null } 
   };
   const untag = (v) => (v && typeof v === "object" ? v.value : v);
   globalThis.fetch = async (url, init) => {
+    fetches.push(String(url));
     if (String(url).startsWith("https://push.example/")) {
       sentTo.push(String(url));
       return { ok: status < 300, status, text: async () => "" };
     }
     const body = JSON.parse(init.body);
     pipelines.push(body.requests.length);
-    const stmt = body.requests[0].stmt;
-    const args = stmt.args.map(untag);
-    sql.push(stmt.sql);
-    const results = [];
-    for (const request of body.requests) {
+    const results = body.requests.map((request) => {
       const q = request.stmt.sql;
       const a = request.stmt.args.map(untag);
       let rows = [];
       if (q.includes("COUNT(*)")) {
-        rows = [[{ type: "integer", value: String(laneCount ?? subs) }]];
+        rows = [[{ type: "integer", value: String(subs) }]];
       } else if (q.includes("FROM push_subscriptions")) {
         const limit = Number(a[1] ?? subs);
-        rows = endpoints.slice(0, limit).map((e, i) => [
-          { type: "text", value: e },
-          // `linked` is the count of valid keys; the rest carry junk so their
-          // push cannot even be encrypted, which must not stop the others.
-          { type: "text", value: i < linked ? keys.p256dh : "not-a-key" },
-          { type: "text", value: i < linked ? keys.auth : "not-a-secret" },
-          i < linked ? { type: "text", value: `sess-${i}` } : { type: "null" },
-          i < linked ? { type: "text", value: JSON.stringify([{ cid: "c1", name: "英雄" }]) } : { type: "null" },
-        ]);
+        const offset = Number(a[2] ?? 0);
+        rows = endpoints.slice(offset, offset + limit).map((e, i) => {
+          const idx = offset + i;
+          return [
+            { type: "text", value: e },
+            { type: "text", value: idx < linked ? keys.p256dh : "not-a-key" },
+            { type: "text", value: idx < linked ? keys.auth : "not-a-secret" },
+            idx < linked ? { type: "text", value: `sess-${idx}` } : { type: "null" },
+            idx < linked ? { type: "text", value: JSON.stringify([{ cid: "c1", name: "英雄" }]) } : { type: "null" },
+          ];
+        });
       } else if (q.includes("FROM sessions")) {
         rows = [[{ type: "integer", value: "1" }]];
       } else if (q.includes("FROM kv")) {
         rows = [[{ type: "text", value: `char:c1:name` }, { type: "text", value: `j:"英雄"` }]];
       }
-      results.push({ type: "ok", response: { type: "execute", result: { cols: [], rows } } });
-    }
-    return json({ results });
+      return { type: "ok", response: { type: "execute", result: { cols: [], rows } } };
+    });
+    return { ok: true, status: 200, text: async () => JSON.stringify({ results }) };
   };
-  return { env, sentTo, sql, pipelines, endpoints };
+  return { env, sentTo, pipelines, fetches, store };
 }
 
-const jsonReply = json;
 const realNow = Date.now;
-Date.now = () => Date.parse("2026-12-03T11:00:30Z");
+Date.now = () => Date.parse("2026-12-03T12:00:10Z");
 
-// 1. Empty lane: no send, the documented no-subs reason.
+// The real lane: 56 hourly subscribers. It cannot fit in one invocation.
+const LANE = 56;
+
+// 1. A full page stays under the free-plan limit, measured not assumed.
+{
+  const { env, fetches } = await makeEnv({ subs: LANE, linked: LANE });
+  const r = await mod.runBarrierFanout(env);
+  check("one page's fetch count is under the free-plan limit",
+    fetches.length < FREE_SUBREQUEST_LIMIT, true);
+  check("a 56-subscriber lane is served in pages, not all at once",
+    [r.reason, r.sent > 0, r.sent < LANE], ["paged", true, true]);
+  console.log(`     (${fetches.length} subrequests for ${r.sent} sends)`);
+}
+
+// 2. The whole lane completes over successive ticks, each under the limit.
+{
+  const { env, sentTo, fetches } = await makeEnv({ subs: LANE, linked: LANE });
+  let ticks = 0;
+  let last = null;
+  const perTick = [];
+  while (ticks < 10) {
+    ticks += 1;
+    const before = fetches.length;
+    last = await mod.runBarrierFanout(env);
+    perTick.push(fetches.length - before);
+    if (last.reason === "fanned-out" || last.reason === "fired-already") break;
+  }
+  check("every tick stays under the limit", perTick.every((n) => n < FREE_SUBREQUEST_LIMIT), true);
+  check("the whole lane is reached", sentTo.length, LANE);
+  check("nobody is sent twice", sentTo.length, new Set(sentTo).size);
+  check("the last tick reports completion", last.reason, "fanned-out");
+}
+
+// 3. A finished hour is a no-op on later ticks.
+{
+  const { env, sentTo } = await makeEnv({ subs: LANE, linked: LANE });
+  for (let i = 0; i < 6; i += 1) await mod.runBarrierFanout(env);
+  const after = await mod.runBarrierFanout(env);
+  check("a done cursor stops further sends",
+    [after.reason, sentTo.length], ["fired-already", LANE]);
+}
+
+// 4. A cursor left over from a previous hour must not skip this hour.
+{
+  const nowSlot = 497000;
+  const { env, sentTo } = await makeEnv({
+    subs: 10, linked: 10,
+    kv: { "hourly:cursor": JSON.stringify({ slot: nowSlot - 1, offset: 900, done: true }) },
+  });
+  const r = await mod.runBarrierFanout(env);
+  check("a stale cursor starts fresh", [r.sent, sentTo.length], [10, 10]);
+}
+
+// 5. Names come from ONE pipeline request per page, not one per subscriber.
+{
+  const { env, pipelines } = await makeEnv({ subs: 40, linked: 40 });
+  await mod.runBarrierFanout(env);
+  const batched = pipelines.filter((n) => n > 1);
+  check("one batched name lookup for the page", batched.length, 1);
+}
+
+// 6. A transient failure holds the cursor so the next tick retries the page.
+{
+  const { env } = await makeEnv({ subs: 10, linked: 10, status: 503 });
+  const r = await mod.runBarrierFanout(env);
+  const cursor = JSON.parse(await env.PURPLE.get("hourly:cursor"));
+  check("a blip does not advance the cursor",
+    [r.sent, cursor.offset, cursor.done], [0, 0, false]);
+}
+
+// 7. An unusable key on one subscriber does not stop the others.
+{
+  const { env, sentTo } = await makeEnv({ subs: 3, linked: 2 });
+  const r = await mod.runBarrierFanout(env);
+  check("one broken key does not stop the page",
+    [r.sent, sentTo.length], [2, 2]);
+}
+
+// 8. An empty lane still reports no-subs.
 {
   const { env } = await makeEnv({ subs: 0 });
   const r = await mod.runBarrierFanout(env);
-  check("empty lane -> no-subs", [r.skipped, r.reason, r.sent], [true, "no-subs", 0]);
+  check("empty lane -> no-subs", [r.skipped, r.reason], [true, "no-subs"]);
 }
 
-// 2. A small lane sends everyone, and names come from ONE pipeline request per
-//    run rather than one per linked subscriber.
+// 9. The old shape must fail this budget, or the gate proves nothing.
 {
-  const { env, sentTo, pipelines } = await makeEnv({ subs: 5, linked: 5 });
-  const r = await mod.runBarrierFanout(env);
-  check("a small lane sends in one run",
-    [r.reason, r.sent, sentTo.length, r.capped], ["fanned-out", 5, 5, 0]);
-  check("one name lookup for five linked subs", pipelines.filter((n) => n > 1).length, 1);
-}
-
-// 3. A lane at the batch limit sends everyone, still with one batched lookup.
-{
-  const { env, sentTo } = await makeEnv({ subs: 400, linked: 400 });
-  const r = await mod.runBarrierFanout(env);
-  check("the batch limit sends the whole lane",
-    [r.reason, r.sent, sentTo.length, r.capped], ["fanned-out", 400, 400, 0]);
-}
-
-// 4. A lane past the batch reports the overflow instead of dying.
-{
-  const { env, sentTo } = await makeEnv({ subs: 400, linked: 400, laneCount: 450 });
-  const r = await mod.runBarrierFanout(env);
-  check("an oversized lane sends the batch and reports the rest",
-    [r.reason, r.sent, r.capped, sentTo.length], ["fanned-out", 400, 50, 400]);
-}
-
-// 5. A subscriber whose push key cannot be encrypted to does not stop the run:
-//    the other two still get their card, and the failure only lowers `sent`.
-{
-  const { env, sentTo } = await makeEnv({ subs: 3, linked: 2, laneCount: 3 });
-  const r = await mod.runBarrierFanout(env);
-  check("one broken push key does not stop the others",
-    [r.sent, sentTo.length, r.generic + r.named + r.silenced], [2, 2, 3]);
-}
-
-// 6. Nobody is sent to twice in one run.
-{
-  const { env, sentTo } = await makeEnv({ subs: 50, linked: 20 });
-  await mod.runBarrierFanout(env);
-  check("nobody is sent twice", sentTo.length, new Set(sentTo).size);
-}
-
-// 7. A service blip is reported as zero sent, not as success.
-{
-  const { env } = await makeEnv({ subs: 10, linked: 0, status: 503 });
-  const r = await mod.runBarrierFanout(env);
-  check("a blip reports zero sent", [r.sent, r.pruned], [0, 0]);
-}
-
-// 8. The budget at the batch limit stays under the ceiling. Per run:
-//    lane read + count + batched names + one push per sub + one write batch.
-{
-  const batch = 400;
-  const budget = 1 + 1 + 1 + batch + 1;
-  check("one run's subrequests stay under 1000", budget < 1000, true);
-  check("the old shape would have thrown", 1 + 500 + 500 + 1 > 1000, true);
+  const oldCost = 1 + LANE + LANE + 1;
+  check("the 2026-12-03 shape exceeds the free limit",
+    oldCost > FREE_SUBREQUEST_LIMIT, true);
 }
 
 Date.now = realNow;

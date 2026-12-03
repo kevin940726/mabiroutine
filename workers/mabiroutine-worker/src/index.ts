@@ -502,18 +502,20 @@ function nameBody(undone: string[], names: string[]): { body: string; chars: str
  * task-only for generic cards; the page resolves the first undone
  * character, like a char-less local card.
  */
-// Sends per page. A page costs ONE lane read + ONE batched name lookup + one
-// push per subscriber, so a page of B is B + 2 subrequests against the paid
-// plan's 1000 ceiling. The 2026-12-03 failure was two bugs: a flat 500-send cap
-// (1 + 500 sends + 500 per-sub name queries + 1 = ~1002) and a per-subscriber
-// Turso query. Names are batched now, so the budget is linear in sends only.
+// Sends per page, sized to the FREE plan's 50-subrequests-per-invocation limit
+// (Workers docs: 50 free, 10,000 paid; the account is free). A page costs
+// 1 KV schedule read + 1 KV cursor read + 1 lane read + 1 batched name lookup +
+// N pushes + 1 write batch + 1 KV cursor write = N + 6, so 40 leaves headroom.
 //
-// The hourly card is only useful before the event (:02:30) and the run refuses
-// after 120 s, so there is no "next tick" to page into: a lane must fit in one
-// invocation. 400 sends leaves ~600 subrequests of headroom and finishes well
-// inside the window. A larger tail is reported as `capped`, loudly, instead of
-// dying mid-batch and losing the report.
-const BARRIER_FANOUT_BATCH = 400;
+// Why paging and not one big run: the lane is 56 subscribers and a single
+// invocation may not exceed 50 subrequests, so 56 pushes can never fit. The
+// 2026-12-03 11:00 failure was exactly that (61 subrequests for 56 subs) —
+// "Too many subrequests" before the report was written, nobody got a card.
+//
+// The hourly card only matters before :02:30, and the run refuses after 120 s,
+// so the pages ride the per-minute cron inside that window (the same shape as
+// the purple lane, which has run this way since 2026-09-30).
+const BARRIER_FANOUT_BATCH = 40;
 
 export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const now = Date.now();
@@ -528,17 +530,23 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   if (isInMaintenance(now, sched.windows)) {
     return { skipped: true, reason: "maintenance", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
   }
-  // One bounded read of the lane. The hourly card is only useful before :02:30
-  // and the run refuses after 120 s, so there is nothing to page into: a lane
-  // past BARRIER_FANOUT_BATCH is reported as `capped` rather than dying
-  // mid-batch and losing the report.
+  // Paging across ticks, slot-scoped: one page per invocation keeps every run
+  // under the 50-subrequest free-plan limit, and the cursor carries the rest
+  // through the per-minute cron inside the same 120 s window. A page is ordered
+  // by endpoint so the offset is stable; a cursor from a previous hour is
+  // ignored so nobody is skipped.
   const slot = eventHourOf(now);
+  const cursor = await readBarrierCursor(env);
+  const offset = cursor && cursor.slot === slot && !cursor.done ? cursor.offset : 0;
+  if (cursor && cursor.slot === slot && cursor.done) {
+    return { skipped: true, reason: "fired-already", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
+  }
   const jwtCache = new Map<string, string>();
   const totals = { sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0, subs: 0 };
   const [listed] = await tursoPipeline(env, [
     {
-      sql: "SELECT endpoint, p256dh, auth, link_session, roster_json FROM push_subscriptions WHERE lane = ? ORDER BY endpoint LIMIT ?",
-      args: ["hourly", BARRIER_FANOUT_BATCH],
+      sql: "SELECT endpoint, p256dh, auth, link_session, roster_json FROM push_subscriptions WHERE lane = ? ORDER BY endpoint LIMIT ? OFFSET ?",
+      args: ["hourly", BARRIER_FANOUT_BATCH, offset],
     },
   ]);
   const subs = listed.rows
@@ -551,10 +559,9 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
     }))
     .filter((s) => s.endpoint.startsWith("https://") && s.p256dh && s.auth);
   totals.subs = subs.length;
-  if (!subs.length) {
+  if (!subs.length && offset === 0) {
     return { skipped: true, reason: "no-subs", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
   }
-  const cappedCount = Math.max(0, (await laneSize(env)) - subs.length);
   // Generic copy for unlinked subs (D1): the server knows no done-state, so
   // the body names nothing. `JJ！` = 結界 initials, in-group shorthand —
   // and deliberately no clock time (the old MM:SS "02:30" read as 2:30 AM,
@@ -608,9 +615,18 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   await writeSendBatch(env, sent, dead, now, "hourly");
   totals.sent += sent.length;
   totals.pruned += dead.length;
+  // Advance only when the page actually did something: a page where every push
+  // failed transiently is retried by the next tick instead of skipped. A page
+  // with nothing sendable (every row filtered out) must advance, or the lane
+  // would stall behind it forever.
+  const stalled = subs.length > 0 && sent.length === 0 && dead.length === 0;
+  const nextOffset = stalled ? offset : offset + listed.rows.length;
+  const done = !stalled && listed.rows.length < BARRIER_FANOUT_BATCH;
+  await writeBarrierCursor(env, slot, nextOffset, done);
+  const cappedCount = done ? 0 : Math.max(0, await laneSize(env) - nextOffset);
   return {
     skipped: false,
-    reason: "fanned-out",
+    reason: done ? "fanned-out" : "paged",
     subs: totals.subs,
     capped: cappedCount,
     sent: totals.sent,
@@ -619,6 +635,36 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
     generic: totals.generic,
     silenced: totals.silenced,
   };
+}
+
+/** The hourly lane's page cursor; slot-scoped so each hour starts at 0. */
+type BarrierCursor = { slot: number; offset: number; done: boolean };
+const BARRIER_CURSOR_KEY = "hourly:cursor";
+
+async function readBarrierCursor(env: Env): Promise<BarrierCursor | null> {
+  try {
+    const raw = (await env.PURPLE.get(BARRIER_CURSOR_KEY, "json")) as unknown;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const d = raw as Record<string, unknown>;
+    if (typeof d.slot !== "number" || !Number.isFinite(d.slot)) return null;
+    return {
+      slot: d.slot,
+      offset: typeof d.offset === "number" && Number.isFinite(d.offset) && d.offset >= 0 ? d.offset : 0,
+      done: d.done === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeBarrierCursor(env: Env, slot: number, offset: number, done: boolean): Promise<void> {
+  try {
+    await env.PURPLE.put(BARRIER_CURSOR_KEY, JSON.stringify({ slot, offset, done }));
+  } catch (e) {
+    // A lost cursor re-sends this page on the next tick; the card tag is the
+    // same per slot, so a repeat replaces rather than re-alerts.
+    console.log(`barrier cursor write failed: ${String(e)}`);
+  }
 }
 
 /** How many hourly rows exist, so a cap can be reported honestly. */

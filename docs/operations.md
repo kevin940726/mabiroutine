@@ -76,13 +76,14 @@ the cap and only matters if this app is ever monetized.
 | `17 3,15 * * *` | 11:17 / 23:17 daily | Bahamut watcher → candidates → auto-apply | `purple watch … {"windows": N, "applied": bool}` |
 | `*/30 * * * *` | :00 and :30 | mmd-tw public schedule → forward correction / record | `mmd sync … {"written": bool, "reason": …}` |
 
-The hourly fanout sends one bounded batch (`BARRIER_FANOUT_BATCH`, 400) in a
-single invocation: the card is only useful before :02:30 and the run refuses
-after 120 s, so there is no later tick to page into. Cost per run is one lane
-read, one batched name lookup and one push per subscriber, which must stay under
-the 1000-per-invocation subrequest ceiling. A lane past the batch reports the
-remainder as `capped`; it is never dropped silently. The 2026-12-03 11:00
-failure was a 500-send cap plus a per-subscriber name lookup (~1002).
+The hourly fanout sends one bounded page (`BARRIER_FANOUT_BATCH`, 40) per
+invocation: the account is on the Workers free plan, where the subrequest limit
+is **50 per invocation** (paid is 10,000), so a 56-subscriber lane cannot fit in
+one run. The per-minute cron carries the pages inside the :00-:02:30 window and a
+slot-scoped `hourly:cursor` tracks the offset, resetting each hour. A page
+measures 44 subrequests for 40 sends. The 2026-12-03 11:00 failure was 56
+subscribers in one invocation (~61 subrequests) throwing before the report was
+written, so nobody got a card at 11:00 or 20:00.
 
 mmd's `GET /api/v1/abyss/schedule` (CORS `*`, `no-store`, no key, no query
 parameters) is the only pre-spawn source. A `isPrediction:false` entry is an open
