@@ -4,15 +4,16 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
-### Features
-- The purple-hole countdown is now exact before the spawn: mmd-tw's public schedule API marks an open it has confirmed, and the worker publishes that time instead of the 36h15m estimate, so the 下次 time no longer drifts after a maintenance re-phase.
+## 2026-12-04 — A fourth purple hole
 
 ### Fixes
-- The purple-hole row now counts 4 per cycle instead of 3, and its reminders name 山米爾平原 alongside the original three zones: the 2026-12-02 patch added a fourth spawn.
-- The 21:00 barrier card skipped 12 subscribers: pruning 12 dead endpoints on the first page shifted the row offset past 12 live ones. Paging now continues from the last endpoint instead of a row number, so a prune cannot skip the tail.
+- The purple-hole row now counts four spawns per cycle and its reminders name 山米爾平原 alongside the original three zones.
 
 ### Chores
 - The barrier fanout's tick count is now derived from the event-time constants instead of a hardcoded 3, so a future timing confirmation cannot silently change capacity.
+- The purple-hole countdown now publishes mmd-tw's confirmed open time instead of the 36h15m estimate, so the 下次 time no longer drifts after a maintenance re-phase.
+- The purple countdown no longer loses a spawn that mmd confirms and then removes from its upcoming list: the 2026-12-04 02:44 spawn vanished from the schedule and the row auto-hid as an off-day. A confirmed next that passes between syncs is now recorded instead of being overwritten by the one after it.
+- The 21:00 barrier card skipped 12 subscribers: pruning 12 dead endpoints on the first page shifted the row offset past 12 live ones. Paging now continues from the last endpoint instead of a row number, so a prune cannot skip the tail.
 - The hourly barrier push now recognises a 2xx from the push service as delivered, so a `200` or `202` counts the same as `201`. (It is not the cause of a past stamping gap: the 22:00 run stamped every row while still counting only 201.) A subscription whose key cannot decode is now pruned instead of being retried every hour.
 - The barrier reminder now uses the confirmed **XX:03:00** start, not the 2026-09 reading of XX:02:30: `EVENT_SEC_PAST_HOUR` and `FIRE_LEAD_SEC` are 180, so the fire stays at :00:00 and the server's catch-up cutoff moves to :02:30. That widens the fanout to three paging ticks (120 subscribers).
 - Subscriptions that can no longer be acted on are now removed: one where nothing has been sent for 30 days and the player's sync session has been idle that long (or, for an unlinked subscription, one that never received a card). Caught-up players are kept, since their silence is deliberate.

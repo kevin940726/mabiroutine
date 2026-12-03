@@ -1,5 +1,11 @@
 # 更新記錄
 
+## 2026-12-04 — 紫洞新增山米爾平原
+<!-- release: 2026-12-04 — A fourth purple hole -->
+
+### 修正
+- 紫洞一輪改為四個，新增山米爾平原。
+
 ## 2026-11-29 — 艾明馬夏任務佈告欄與卷軸目標
 <!-- release: 2026-11-29 — The Emain quest board and scroll targets -->
 

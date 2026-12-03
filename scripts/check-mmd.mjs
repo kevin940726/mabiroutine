@@ -75,6 +75,25 @@ check("confirmed past -> record, prediction -> next",
   plan(schedule([win(at(-30), false), win(at(2145), true)]), feed, T0),
   { anchorMs: at(-30), prevMs: feed.anchorMs, nextMs: at(2145) });
 
+// 2b. A confirmed window the worker published as `nextMs` falls out of mmd's
+//     list once it closes (2026-12-04 02:44: confirmed at 02:30, gone by
+//     03:00). Its confirmation clock is the evidence: record it, then project
+//     the new confirmed next. Without this the spawn is lost from both rays.
+{
+  const passed = { ...feed, nextMs: at(-30) };
+  check("a passed confirmed next is recorded, not dropped",
+    plan(schedule([win(at(2145), false)]), passed, T0, at(-30)),
+    { anchorMs: at(-30), prevMs: feed.anchorMs, nextMs: at(2145) });
+}
+
+// 2c. A passed *prediction* is not evidence: it must not become the record.
+{
+  const passed = { ...feed, nextMs: at(-30) };
+  check("a passed prediction is not recorded",
+    plan(schedule([win(at(2145), false)]), passed, T0, null),
+    { anchorMs: feed.anchorMs, prevMs: feed.prevMs, nextMs: at(2145) });
+}
+
 // 3. Predictions only: the nearest fills the forward ray.
 check("prediction only -> nextMs",
   plan(schedule([win(at(960), true), win(at(3135), true)]), feed, T0),

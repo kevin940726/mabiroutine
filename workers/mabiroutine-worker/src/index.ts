@@ -1123,7 +1123,8 @@ export async function expireMmdCorrection(
 export function planFromMmd(
   schedule: MmdSchedule,
   feed: { anchorMs: number; prevMs: number | null; nextMs: number | null },
-  now: number
+  now: number,
+  confirmedNext: number | null = null
 ): { anchorMs: number; prevMs: number | null; nextMs: number | null } | null {
   if (schedule.status !== "open" && schedule.status !== "waiting") return null;
   if (schedule.windows.length === 0) return null;
@@ -1133,7 +1134,19 @@ export function planFromMmd(
     .filter((w) => w.opens <= now)
     .sort((a, b) => a.opens - b.opens)
     .pop();
-  const recordOpens = started && started.opens > feed.anchorMs ? started.opens : null;
+  // A confirmed next the worker published can fall out of mmd's `upcoming`
+  // list between polls: the 2026-12-04 02:44 window was confirmed at 02:30 and
+  // gone by 03:00 (mmd lists only the open and future windows). Promote it to
+  // the record when its confirmation clock names it. A passed *prediction* is
+  // not evidence and is never recorded.
+  const passedOwn =
+    feed.nextMs !== null && feed.nextMs <= now && feed.nextMs > feed.anchorMs &&
+    confirmedNext === feed.nextMs
+      ? feed.nextMs
+      : null;
+  const recordOpens = [started?.opens ?? null, passedOwn]
+    .filter((v): v is number => v !== null && v > feed.anchorMs)
+    .reduce<number | null>((best, v) => (best === null || v > best ? v : best), null);
   const after = recordOpens ?? feed.anchorMs;
 
   const ahead = schedule.windows.filter((w) => w.opens > after);
@@ -1191,7 +1204,7 @@ async function syncMmd(env: Env, now: number): Promise<{ written: boolean; reaso
 
   const current = await readSchedule(env);
   if (!current.auto) return { written: false, reason: "the doc is locked (auto=false)" };
-  const change = planFromMmd(schedule, current, now);
+  const change = planFromMmd(schedule, current, now, previous?.confirmedAt ?? null);
   if (!change) {
     // Nothing to write, but the source still confirms the correction the feed
     // carries, so its clock restarts and it does not expire behind our back.

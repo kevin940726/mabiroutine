@@ -1,5 +1,11 @@
 [
   {
+    "release": "2026-12-04 — A fourth purple hole",
+    "date": "2026-12-04",
+    "kind": "fix",
+    "text": "紫洞一輪改為四個，新增山米爾平原。"
+  },
+  {
     "release": "2026-11-29 — The Emain quest board and scroll targets",
     "date": "2026-11-29",
     "kind": "feature",
