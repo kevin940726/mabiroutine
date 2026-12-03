@@ -389,22 +389,46 @@ type NamedCard = { body: string; chars: string } | null;
  * LIKE overmatches on exotic cids (`_` is a wildcard) — the regexes
  * below re-filter precisely, so overmatches die in code, not in cards.
  */
-async function resolveNamedCard(
+/**
+ * Name every link session's card in ONE Turso call.
+ *
+ * The old path ran `resolveNamedCard` per subscriber, so a lane of N linked subs
+ * cost N extra subrequests on top of N pushes: 500 subs was 1 + 500 + 500 + 1 =
+ * ~1002 against the paid plan's 1000 ceiling, which is what threw "Too many
+ * subrequests" at 2026-12-03 11:00. sqld's /v2/pipeline accepts many statements
+ * in one request, so all the lookups now cost a single subrequest whatever the
+ * lane size. Returns `sessionId -> card`; a session with no usable read is
+ * absent and the caller falls back to the generic body.
+ */
+async function resolveNamedCards(
   env: Env,
-  sessionId: string | null,
-  roster: RosterEntry[] | null,
+  sessionIds: string[],
+  rosters: Map<string, RosterEntry[] | null>,
   now: number,
-): Promise<{ kind: "named" | "generic" | "silenced"; body?: string; chars?: string }> {
-  if (!sessionId || !roster) return { kind: "generic" };
+): Promise<Map<string, { kind: "named" | "generic" | "silenced"; body?: string; chars?: string }>> {
+  const out = new Map<string, { kind: "named" | "generic" | "silenced"; body?: string; chars?: string }>();
+  const unique = [...new Set(sessionIds)];
+  if (!unique.length) return out;
+  const stmts: { sql: string; args: unknown[] }[] = [];
+  for (const sid of unique) {
+    stmts.push({ sql: "SELECT updated_at FROM sessions WHERE id = ? AND expires_at > ?", args: [sid, now] });
+    stmts.push({
+      sql: "SELECT key, value FROM kv WHERE session_id = ? AND (key LIKE 'v:%:barrier@%' OR key LIKE 'hide:%:barrier' OR key LIKE 'char:%:name')",
+      args: [sid],
+    });
+  }
+  let results: TursoResult[];
   try {
-    const [probe, kvs] = await tursoPipeline(env, [
-      { sql: "SELECT updated_at FROM sessions WHERE id = ? AND expires_at > ?", args: [sessionId, now] },
-      {
-        sql: "SELECT key, value FROM kv WHERE session_id = ? AND (key LIKE 'v:%:barrier@%' OR key LIKE 'hide:%:barrier' OR key LIKE 'char:%:name')",
-        args: [sessionId],
-      },
-    ]);
-    if (!probe.rows.length) return { kind: "generic" };
+    results = await tursoPipeline(env, stmts);
+  } catch {
+    return out;
+  }
+  for (const [i, sid] of unique.entries()) {
+    const roster = rosters.get(sid) ?? null;
+    if (!roster) continue;
+    const probe = results[i * 2];
+    const kvs = results[i * 2 + 1];
+    if (!probe?.rows.length || !kvs) continue;
     const byBucket = new Map<string, Map<string, unknown>>();
     const hidden = new Set<string>();
     const namesByCid = new Map<string, string>();
@@ -449,16 +473,13 @@ async function resolveNamedCard(
       undone.push(cid);
       names.push(name);
     }
-    // No history at all + no names anywhere → generic; a current bucket
-    // with nobody undone → silence. Hidden-everyone with no history lands
-    // generic (done-state unknowable — nagging blind beats silencing blind).
-    if (!undone.length) return haveHistory ? { kind: "silenced" } : { kind: "generic" };
-    return { kind: "named", ...nameBody(undone, names) };
-  } catch {
-    // Any read failure degrades to the generic copy — a failed lookup must
-    // never cost the user their reminder.
-    return { kind: "generic" };
+    if (!undone.length) {
+      out.set(sid, haveHistory ? { kind: "silenced" } : { kind: "generic" });
+      continue;
+    }
+    out.set(sid, { kind: "named", ...nameBody(undone, names) });
   }
+  return out;
 }
 
 /** Local-identical name body: capped 3 + 等N隻. */
@@ -481,13 +502,18 @@ function nameBody(undone: string[], names: string[]): { body: string; chars: str
  * task-only for generic cards; the page resolves the first undone
  * character, like a char-less local card.
  */
-// One send per subscriber per run, and no more. The purple lane is already
-// paged per tick (PURPLE_FANOUT_BATCH); this lane had no bound at all, so a
-// duplicated or runaway sub set would grow the run until Cloudflare's
-// per-invocation subrequest limit threw mid-batch and the report (which subs
-// are dead, how many were named) was lost. Stopping cleanly and reporting
-// `capped` instead keeps the run observable. See docs/operations.md §1.
-const MAX_BARRIER_SENDS_PER_RUN = 500;
+// Sends per page. A page costs ONE lane read + ONE batched name lookup + one
+// push per subscriber, so a page of B is B + 2 subrequests against the paid
+// plan's 1000 ceiling. The 2026-12-03 failure was two bugs: a flat 500-send cap
+// (1 + 500 sends + 500 per-sub name queries + 1 = ~1002) and a per-subscriber
+// Turso query. Names are batched now, so the budget is linear in sends only.
+//
+// The hourly card is only useful before the event (:02:30) and the run refuses
+// after 120 s, so there is no "next tick" to page into: a lane must fit in one
+// invocation. 400 sends leaves ~600 subrequests of headroom and finishes well
+// inside the window. A larger tail is reported as `capped`, loudly, instead of
+// dying mid-batch and losing the report.
+const BARRIER_FANOUT_BATCH = 400;
 
 export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const now = Date.now();
@@ -502,10 +528,17 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   if (isInMaintenance(now, sched.windows)) {
     return { skipped: true, reason: "maintenance", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
   }
+  // One bounded read of the lane. The hourly card is only useful before :02:30
+  // and the run refuses after 120 s, so there is nothing to page into: a lane
+  // past BARRIER_FANOUT_BATCH is reported as `capped` rather than dying
+  // mid-batch and losing the report.
+  const slot = eventHourOf(now);
+  const jwtCache = new Map<string, string>();
+  const totals = { sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0, subs: 0 };
   const [listed] = await tursoPipeline(env, [
     {
-      sql: "SELECT endpoint, p256dh, auth, link_session, roster_json FROM push_subscriptions WHERE lane = ?",
-      args: ["hourly"],
+      sql: "SELECT endpoint, p256dh, auth, link_session, roster_json FROM push_subscriptions WHERE lane = ? ORDER BY endpoint LIMIT ?",
+      args: ["hourly", BARRIER_FANOUT_BATCH],
     },
   ]);
   const subs = listed.rows
@@ -517,32 +550,30 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
       roster: parseRoster(r[4]?.type === "text" ? String(r[4].value) : null),
     }))
     .filter((s) => s.endpoint.startsWith("https://") && s.p256dh && s.auth);
-  const cappedCount = Math.max(0, subs.length - MAX_BARRIER_SENDS_PER_RUN);
-  const targets = cappedCount ? subs.slice(0, MAX_BARRIER_SENDS_PER_RUN) : subs;
+  totals.subs = subs.length;
   if (!subs.length) {
     return { skipped: true, reason: "no-subs", subs: 0, capped: 0, sent: 0, pruned: 0, named: 0, generic: 0, silenced: 0 };
   }
+  const cappedCount = Math.max(0, (await laneSize(env)) - subs.length);
   // Generic copy for unlinked subs (D1): the server knows no done-state, so
   // the body names nothing. `JJ！` = 結界 initials, in-group shorthand —
   // and deliberately no clock time (the old MM:SS "02:30" read as 2:30 AM,
   // seen 2026-09-17).
   const genericBody = `JJ！`;
-  // One slot per run (the event hour): every card in this batch carries the
-  // same value the local lane stamps at :00:00, so compute it once, not per
-  // subscriber (eventHourOf builds an Intl formatter under the hood).
-  const slot = eventHourOf(now);
-  const jwtCache = new Map<string, string>();
-  let named = 0;
-  let generic = 0;
-  let silenced = 0;
-  const statuses = await mapLimit(targets, 20, async (sub) => {
-    const card = await resolveNamedCard(env, sub.linkSession, sub.roster, now);
+  // One batched lookup for the whole page, not one per subscriber: the per-sub
+  // query was the other half of the 2026-12-03 subrequest blow-up.
+  const linked = subs.filter((s) => s.linkSession && s.roster);
+  const rosters = new Map(linked.map((s) => [s.linkSession as string, s.roster]));
+  const cards = await resolveNamedCards(
+    env, linked.map((s) => s.linkSession as string), rosters, now);
+  const statuses = await mapLimit(subs, 20, async (sub) => {
+    const card = (sub.linkSession ? cards.get(sub.linkSession) : null) ?? { kind: "generic" as const };
     if (card.kind === "silenced") {
-      silenced++;
+      totals.silenced++;
       return { endpoint: sub.endpoint, status: 0 };
     }
-    if (card.kind === "named") named++;
-    else generic++;
+    if (card.kind === "named") totals.named++;
+    else totals.generic++;
     // Deep-link fields ride TOP-LEVEL per the SW contract (sw-push.js:
     // "the push payload is { title, body, tag, url?, task?, chars?, slot? }")
     // — nested under `data` they never reach notification.data and every tap
@@ -575,17 +606,33 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   // Lane-scoped (shared helper below): a dead hourly endpoint must not
   // delete the purple row on the same endpoint, nor stamp its timestamp.
   await writeSendBatch(env, sent, dead, now, "hourly");
+  totals.sent += sent.length;
+  totals.pruned += dead.length;
   return {
     skipped: false,
     reason: "fanned-out",
-    subs: subs.length,
+    subs: totals.subs,
     capped: cappedCount,
-    sent: sent.length,
-    pruned: dead.length,
-    named,
-    generic,
-    silenced,
+    sent: totals.sent,
+    pruned: totals.pruned,
+    named: totals.named,
+    generic: totals.generic,
+    silenced: totals.silenced,
   };
+}
+
+/** How many hourly rows exist, so a cap can be reported honestly. */
+async function laneSize(env: Env): Promise<number> {
+  try {
+    const [counted] = await tursoPipeline(env, [
+      { sql: "SELECT COUNT(*) FROM push_subscriptions WHERE lane = ?", args: ["hourly"] },
+    ]);
+    const raw = counted?.rows?.[0]?.[0];
+    const n = raw && raw.type === "integer" ? Number(raw.value) : NaN;
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
 }
 
 // ---- Purple schedule feed (phase 2B) ----

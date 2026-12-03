@@ -40,6 +40,7 @@ const GATES = [
   "test:tap",
   "test:purple",
   "test:mmd",
+  "test:fanout",
   "test:migrations",
   "test:sync",
   "test:whatsnew",

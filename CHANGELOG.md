@@ -8,6 +8,7 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 - The purple-hole countdown is now exact before the spawn: mmd-tw's public schedule API marks an open it has confirmed, and the worker publishes that time instead of the 36h15m estimate, so the 下次 time no longer drifts after a maintenance re-phase.
 
 ### Chores
+- The hourly barrier push no longer fails the whole hour at once: the fanout sent up to 500 subscribers with one database lookup each, which crossed Cloudflare's per-invocation subrequest limit and threw before it could report, so no card went out (2026-12-03 11:00). Lookups are batched into one request per run and the batch is sized to the limit, with any overflow reported instead of lost.
 - A stale mmd confirmation no longer freezes the countdown: the worker drops the forward correction after 40h15m without a fresh confirmation, so a dead source falls back to the recorded 36h15m lattice instead of stepping an old time forever.
 - Purple-hole timing now records that a maintenance window re-phases the 36h15m cycle: on the recorded chain every interval crossing a window is off-grid (20.6, 19.4, 24.7, 21.5 h) and every interval without one is an exact multiple, so the grid holds only between windows and the first spawn after one is a correction or a recorded spawn. The 2026-10-07 "maintenance does not affect the cycle" decision is reversed; no runtime behaviour changes.
 

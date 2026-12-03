@@ -71,10 +71,18 @@ the cap and only matters if this app is ever monetized.
 
 | Cron (UTC) | Taipei | Job | Healthy log line |
 |---|---|---|---|
-| `0 * * * *` | :00 hourly | barrier fanout | `barrier fanout … fanned-out` / `past-cutoff` / `maintenance` / `no-subs` |
+| `0 * * * *` | :00 hourly | barrier fanout, one bounded batch | `barrier fanout … fanned-out` (with `capped` when the lane exceeds the batch) / `past-cutoff` / `maintenance` / `no-subs` |
 | `* * * * *` | every minute | purple tick → fanout when a spawn is within 15 min (pages the lane, ~30 sends/tick) | `purple fanout … fanned-out` / `retry-pending` (page had zero deliveries, held for the next tick) / `no-spawn` / `maintenance` / `fired-already` |
 | `17 3,15 * * *` | 11:17 / 23:17 daily | Bahamut watcher → candidates → auto-apply | `purple watch … {"windows": N, "applied": bool}` |
 | `*/30 * * * *` | :00 and :30 | mmd-tw public schedule → forward correction / record | `mmd sync … {"written": bool, "reason": …}` |
+
+The hourly fanout sends one bounded batch (`BARRIER_FANOUT_BATCH`, 400) in a
+single invocation: the card is only useful before :02:30 and the run refuses
+after 120 s, so there is no later tick to page into. Cost per run is one lane
+read, one batched name lookup and one push per subscriber, which must stay under
+the 1000-per-invocation subrequest ceiling. A lane past the batch reports the
+remainder as `capped`; it is never dropped silently. The 2026-12-03 11:00
+failure was a 500-send cap plus a per-subscriber name lookup (~1002).
 
 mmd's `GET /api/v1/abyss/schedule` (CORS `*`, `no-store`, no key, no query
 parameters) is the only pre-spawn source. A `isPrediction:false` entry is an open
