@@ -157,10 +157,10 @@ on 2026-12-03, when the fanout moved to the per-minute paging tick.
 
 ## 2a. Stale subscriptions
 
-A row leaves `push_subscriptions` in three ways: bell-off (`DELETE
-/api/push/subscribe`), a push that answers **404/410**, and key material that
-cannot decode (a leftover from an old key pair — pruned on sight, since no send
-can ever succeed).
+A row leaves `push_subscriptions` in four ways: bell-off (`DELETE
+/api/push/subscribe`), a push that answers **404/410**, key material that cannot
+decode (a leftover from an old key pair — pruned on sight, since no send can
+ever succeed), and the stale prune below.
 
 **`last_sent_at` is current:** any 2xx from a push service stamps it. The hourly
 lane counted only `201` until 2026-12-03, so a `200` looked like a failed send
@@ -168,23 +168,32 @@ and never advanced the cursor or the stamp. That is why 7 `web.push.apple.com`
 rows read 2026-10-21 for weeks. Fixed; the fanout logs `push status <lane>:
 <code>x<count>` so the next investigation starts from numbers.
 
-**Age alone is not a staleness signal.** Two healthy states also leave a row
-un-stamped:
+**The prune (2026-12-03, `pruneStaleSubscriptions`).** A row is deleted when
+both hold: nothing has been sent to it for **30 days** (`COALESCE(last_sent_at,
+created_at)`), and it cannot act on a card any more. The second half is the
+part that matters, and it differs by row type:
+
+| row | liveness signal | why |
+|---|---|---|
+| linked (`link_session` set) | the session's `updated_at` | game state is bucketed by week, so an active player rewrites it weekly. Months of silence means they stopped playing |
+| unlinked | our own last delivery, else `created_at` | there is no game state to read, so our send history is the only evidence |
+
+`last_sent_at` **alone is not a staleness signal**, because two healthy states
+freeze it:
 
 | state | what happens | `last_sent_at` |
 |---|---|---|
-| silenced | every character's `barrier` task is done, so no card is sent | never moves |
+| silenced | every character's `barrier` is done, so no card is sent | never moves |
 | page tail | the lane outran its window (past 120) | never moves that hour |
 
-Pruning on age would delete those users. Do not add a time-based prune without
-first recording a "considered" stamp for silences; the two cannot be told apart
-after the fact from `last_sent_at` alone.
+A linked row that is silenced but on a recently-updated session is therefore
+kept: that subscriber is caught up, not gone. Measured 2026-12-03: a plain
+`last_sent_at < 30d` cutoff would have deleted 8 rows, two of them users who had
+opened the app that same day. The session-aware rule keeps those and prunes 5.
 
-As of 2026-12-03: 43 hourly rows, 12 unsettled, all of them
-`web.push.apple.com`. None of the 12 are silenced (all 6 linked ones have no
-`barrier` history for the current week, or have some undone), so they are either
-dead endpoints the services answer 2xx for, or real sends the 201-only count
-hid. The status log answers which on the next fanout that pages them.
+The prune runs only on a finished lane (the last page of the hourly window, or
+the end of a purple spawn) and only after the cursor is written, so it can never
+shift the keyset under an in-flight page or re-send one.
 
 ## 3. KV inventory (`PURPLE`, id `2c35b0732c9a4ebd8d3088824fdc9401`)| Key | Shape | Writer |
 |---|---|---|

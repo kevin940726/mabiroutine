@@ -657,6 +657,10 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
   const nextAfter = stalled ? after : lastListed;
   const done = !stalled && listed.rows.length < BARRIER_FANOUT_BATCH;
   await writeBarrierCursor(env, slot, nextAfter, done);
+  // Housekeeping runs AFTER the cursor is durable, so a prune that fails or
+  // times out can never re-send this page. Only on a finished hour: pruning
+  // mid-window would shift the keyset out from under the next page.
+  if (done) totals.pruned += await pruneStaleSubscriptions(env, "hourly", now);
   const cappedCount = done ? 0 : await laneSizeAfter(env, nextAfter);
   return {
     skipped: false,
@@ -734,6 +738,59 @@ function logStatuses(lane: string, statuses: { endpoint: string; status: number 
     `push status ${lane}: ${summary}` +
       (odd.length ? ` | not-delivered: ${odd.slice(0, 8).map((s) => `${s.status}@${s.endpoint.slice(-10)}`).join(",")}` : ""),
   );
+}
+
+/**
+ * Prune subscribers that can no longer act on a card — the "moved on" case,
+ * not the "dead endpoint" case (404/410 handles that).
+ *
+ * Why age alone is unsafe: a subscriber who completed every character is
+ * SILENCED, so we never send and `last_sent_at` freezes. Pruning on age would
+ * delete a healthy, caught-up user. `link_session` separates the two:
+ *
+ *   - linked row: the session's `updated_at` is the liveness signal, because a
+ *     game-state change rewrites the week bucket that `barrier` lives in. A
+ *     session untouched for PUSH_STALE_MS is a user who stopped playing (or at
+ *     least stopped syncing), so the card can never be acted on.
+ *   - unlinked row: no game state exists to read, so the only signal is ours —
+ *     the last time we actually delivered, falling back to `created_at` for a
+ *     subscription that never received one.
+ *
+ * Silenced AND recently active (a linked row whose session is current) is kept:
+ * that subscriber is caught up, not gone. Measured 2026-12-03: this keeps 25
+ * rows on sessions active in the last 30 days while pruning 5; a plain
+ * `last_sent_at` cutoff would have taken 8, including two users who opened the
+ * app that same day.
+ */
+const PUSH_STALE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export async function pruneStaleSubscriptions(env: Env, lane: "hourly" | "purple", now: number): Promise<number> {
+  const cutoff = now - PUSH_STALE_MS;
+  try {
+    // One round trip: DELETE and report the deleted endpoints in the same
+    // pipeline step so the count is exact rather than a second query racing it.
+    const [deleted] = await tursoPipeline(env, [
+      {
+        sql: `DELETE FROM push_subscriptions
+              WHERE lane = ? AND COALESCE(last_sent_at, created_at) < ?
+                AND (
+                  link_session IS NULL
+                  OR NOT EXISTS (
+                    SELECT 1 FROM sessions s
+                    WHERE s.id = push_subscriptions.link_session AND s.updated_at >= ?
+                  )
+                )
+              RETURNING endpoint`,
+        args: [lane, cutoff, cutoff],
+      },
+    ]);
+    return deleted?.rows?.length ?? 0;
+  } catch (e) {
+    // Never let housekeeping break a fanout: an unpruned row costs one page
+    // slot, while a throw here would lose the whole hour's cards.
+    console.log(`prune stale ${lane} failed: ${String(e)}`);
+    return 0;
+  }
 }
 
 /** The hourly lane's page cursor; slot-scoped so each hour starts fresh. */
@@ -1657,6 +1714,7 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
   // duplicate a card. A page with nothing sendable (every row filtered out) is
   // NOT stalled — it must advance, or the lane would stall behind it forever.
   const stalled = subs.length > 0 && sent.length === 0 && dead.length === 0;
+  let stalePruned = 0;
   if (!stalled) {
     // Advance before the bookkeeping write: this page is delivered, so a Turso
     // hiccup must not resend it. A throw earlier (the Turso read above) leaves
@@ -1674,6 +1732,10 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
     }
     if (done) {
       await env.PURPLE.put("purple:last-fire", JSON.stringify({ spawnMs: spawn }));
+      // Housekeeping only on a finished lane, and only after the cursor is
+      // durable. Purple rows are never session-linked, so this is purely the
+      // "last time we delivered, else created" rule.
+      stalePruned = await pruneStaleSubscriptions(env, "purple", now);
     }
   }
   return {
@@ -1682,7 +1744,7 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
     spawn,
     subs: subs.length,
     sent: sent.length,
-    pruned: dead.length,
+    pruned: dead.length + stalePruned,
   };
 }
 

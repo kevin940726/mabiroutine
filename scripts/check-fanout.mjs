@@ -64,7 +64,7 @@ async function subscriptionKeys() {
   return { p256dh: b64(new Uint8Array(raw)), auth: b64(auth) };
 }
 
-async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, unusable = 0, status = 201, kv = {} } = {}) {
+async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, unusable = 0, status = 201, kv = {}, createdMs = null, lastSentMs = null, linkSessions = null, liveSessions = null } = {}) {
   const keys = await subscriptionKeys();
   const lanes = {
     hourly: Array.from({ length: subs }, (_, i) =>
@@ -81,6 +81,8 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, un
     }
   }
   const info = new Map();
+  // Per-row bookkeeping the prune predicate reads: created/last-sent/linkage.
+  let meta = [];
   lanes.hourly.forEach((e, i) => {
     const keyed = i < linked || dead.has(e);
     // The LAST `unusable` rows carry key material that cannot decode, the way a
@@ -92,10 +94,24 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, un
       linkSession: i < linked ? `sess-${i}` : null,
       roster: i < linked ? JSON.stringify([{ cid: "c1", name: "英雄" }]) : null,
     });
+    meta.push({
+      endpoint: e, lane: "hourly",
+      created: createdMs ?? WINDOW_START - 60 * 86400000,
+      lastSent: lastSentMs,
+      linkSession: linkSessions?.get(i) ?? (i < linked ? `sess-${i}` : null),
+    });
   });
   for (const e of lanes.purple) {
     info.set(e, { p256dh: keys.p256dh, auth: keys.auth, linkSession: null, roster: null });
+    meta.push({
+      endpoint: e, lane: "purple",
+      created: createdMs ?? WINDOW_START - 60 * 86400000,
+      lastSent: lastSentMs,
+      linkSession: null,
+    });
   }
+  // Sessions whose updated_at is inside the prune window, by id.
+  const sessionsBefore = new Set(liveSessions ?? []);
   const table = { hourly: [...lanes.hourly], purple: [...lanes.purple] };
   const store = new Map(Object.entries(kv));
   const sentTo = [];
@@ -140,9 +156,36 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, un
       const q = request.stmt.sql;
       const a = request.stmt.args.map(untag);
       let rows = [];
-      if (q.startsWith("DELETE FROM push_subscriptions")) {
+      if (q.includes("DELETE FROM push_subscriptions") && q.includes("RETURNING endpoint")) {
+        // Stale prune: apply the real predicate against the mock's row records.
+        const [lane, cutoff] = a;
+        const cut = Number(cutoff);
+        const victims = meta.filter((m) =>
+          m.lane === lane
+          && (m.lastSent ?? m.created) < cut
+          && (m.linkSession === null || !sessionsBefore.has(m.linkSession))
+        );
+        for (const v of victims) {
+          table[v.lane] = table[v.lane].filter((x) => x !== v.endpoint);
+          info.delete(v.endpoint);
+        }
+        meta = meta.filter((m) => !victims.includes(m));
+        rows = victims.map((v) => [{ type: "text", value: v.endpoint }]);
+      } else if (q.startsWith("DELETE FROM push_subscriptions")) {
         const [e, lane] = a;
         table[lane] = table[lane].filter((x) => x !== e);
+        meta = meta.filter((m) => !(m.endpoint === e && m.lane === lane));
+      } else if (q.includes("UPDATE push_subscriptions SET last_sent_at")) {
+        // The fanout stamps delivered rows before pruning, so a row sent this
+        // hour is never stale. Mirroring that is what makes the prune test real.
+        // The real SQL is multi-line, so match on the prefix, not the first line.
+        const stampIdx = a.findIndex((v) => typeof v === "number" || /^\d+$/.test(String(v)));
+        if (stampIdx !== -1) {
+          const stamp = Number(a[stampIdx]);
+          const lane = String(a[stampIdx + 1]);
+          const set = new Set(a.slice(stampIdx + 2).map(String));
+          for (const m of meta) if (m.lane === lane && set.has(m.endpoint)) m.lastSent = stamp;
+        }
       } else if (q.includes("COUNT(*)")) {
         const lane = a[0];
         const list = table[lane] ?? [];
@@ -166,7 +209,7 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, un
     });
     return { ok: true, status: 200, text: async () => JSON.stringify({ results }) };
   };
-  return { env, sentTo, delivered, pipelines, fetches, store, table };
+  return { env, sentTo, delivered, pipelines, fetches, store, table, meta: () => meta };
 }
 
 const realNow = Date.now;
@@ -403,6 +446,61 @@ for (const code of [200, 201, 202]) {
   const oldCost = 1 + LANE + LANE + 1;
   check("the 2026-12-03 shape exceeds the free limit",
     oldCost > FREE_SUBREQUEST_LIMIT, true);
+}
+
+// 13. Stale prune: the predicate decides who can still act on a card.
+// Called directly: the fanout stamps delivered rows first, so through
+// runBarrierFanout every row it just reached is fresh by construction.
+{
+  const old = WINDOW_START - 60 * 86400000;
+  const recent = WINDOW_START - 2 * 86400000;
+
+  // a) An unlinked row that never delivered and was created long ago.
+  {
+    const { env, table } = await makeEnv({ subs: 2, linked: 0, createdMs: old });
+    const n = await mod.pruneStaleSubscriptions(env, "hourly", WINDOW_START);
+    check("an abandoned unlinked row is pruned", [n, table.hourly.length], [2, 0]);
+  }
+
+  // b) A row that delivered recently survives however old it is.
+  {
+    const { env, table } = await makeEnv({ subs: 2, linked: 0, createdMs: old, lastSentMs: recent });
+    const n = await mod.pruneStaleSubscriptions(env, "hourly", WINDOW_START);
+    check("a recently delivered row is kept however old", [n, table.hourly.length], [0, 2]);
+  }
+
+  // c) THE TRAP: a linked subscriber whose characters are all done is silenced,
+  // so last_sent_at is ancient — but their session was updated today, so they
+  // are caught up, not gone. Pruning them would be data loss.
+  {
+    const { env, table } = await makeEnv({
+      subs: 2, linked: 2, createdMs: old, lastSentMs: old,
+      liveSessions: ["sess-0", "sess-1"],
+    });
+    const n = await mod.pruneStaleSubscriptions(env, "hourly", WINDOW_START);
+    check("a caught-up but recently active subscriber is NOT pruned",
+      [n, table.hourly.length], [0, 2]);
+  }
+
+  // d) A linked subscriber whose session has not moved for months is pruned.
+  {
+    const { env, table } = await makeEnv({
+      subs: 2, linked: 2, createdMs: old, lastSentMs: old, liveSessions: [],
+    });
+    const n = await mod.pruneStaleSubscriptions(env, "hourly", WINDOW_START);
+    check("a linked row on a long-dormant session is pruned",
+      [n, table.hourly.length], [2, 0]);
+  }
+
+  // e) Mixed: one live session, one dormant, one unlinked-never-delivered.
+  {
+    const { env, table } = await makeEnv({
+      subs: 3, linked: 2, createdMs: old, lastSentMs: old, liveSessions: ["sess-0"],
+      linkSessions: new Map([[0, "sess-0"], [1, "sess-1"], [2, null]]),
+    });
+    const n = await mod.pruneStaleSubscriptions(env, "hourly", WINDOW_START);
+    check("only the two unreachable rows go", [n, table.hourly.length], [2, 1]);
+  }
 }
 
 Date.now = realNow;
