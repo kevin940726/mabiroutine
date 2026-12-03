@@ -43,6 +43,11 @@ commit, no build, no deploy.
   forward ray while it is ahead and records it once it has opened. Between those
   confirmations the lattice is the only estimate, which is exactly why a window
   re-phase must not be extrapolated.
+- **A correction expires.** If mmd stops confirming, the stored `nextMs` is
+  cleared after one cycle plus four hours (40h15m) and the record lattice takes
+  over again. Without that, the app would step an old confirmed time by 36h15m
+  forever, past a window re-phase it never learned about. A hand-written
+  `nextMs` has no confirmation clock and is not aged.
 - The record is up to two explicit points: `anchorMs` (the last observed
   spawn) and `prevMs` (the spawn recorded before it). Below `prevMs` the
   timetable derives backward at 36h15m; without `prevMs` it derives from the

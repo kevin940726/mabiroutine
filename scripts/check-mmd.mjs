@@ -125,6 +125,75 @@ for (const [name, payload] of Object.entries(rejects)) {
 check("parser accepts a well-formed payload",
   mod.parseMmdSchedule(good, T0)?.windows.length, 1);
 
+// 10. The stored correction expires on the shipped function, against a mock KV:
+//     a dead source must hand the app back to the record lattice.
+function mockEnv(state, putLog) {
+  return {
+    PURPLE: {
+      get: async (key) => (key === "purple:mmd" ? state : null),
+      put: async (key, value) => { putLog.push({ key, value: JSON.parse(value) }); },
+    },
+  };
+}
+
+const TTL = 2175 * MIN + 4 * 3600e3;
+const withNext = { ...feed, nextMs: at(600), windows: [], updatedAt: T0,
+  updatedBy: "mmd", auto: true, confidence: "verified" };
+
+{
+  const puts = [];
+  const env = mockEnv({ fetchedAt: T0, sourceUpdatedAt: T0, confirmedAt: at(600) }, puts);
+  const cleared = await mod.expireMmdCorrection(env, withNext, T0 + 60_000);
+  check("fresh confirmation keeps the correction", [cleared, puts.length], [false, 0]);
+}
+{
+  const puts = [];
+  const env = mockEnv({ fetchedAt: T0, sourceUpdatedAt: T0, confirmedAt: at(600) }, puts);
+  const later = at(600) + TTL + 60_000;
+  const cleared = await mod.expireMmdCorrection(env, withNext, later);
+  const doc = puts.find((p) => p.key === "purple:schedule")?.value;
+  check("a stale confirmation clears nextMs and keeps the record",
+    [cleared, doc?.nextMs, doc?.anchorMs, doc?.updatedBy],
+    [true, null, feed.anchorMs, "mmd-expired"]);
+}
+{
+  const puts = [];
+  const env = mockEnv({ fetchedAt: T0, sourceUpdatedAt: T0, confirmedAt: at(600) }, puts);
+  const later = at(600) + TTL + 60_000;
+  check("a locked doc is never aged",
+    await mod.expireMmdCorrection(env, { ...withNext, auto: false }, later), false);
+}
+{
+  const puts = [];
+  // A correction the worker did not write (a hand publish) has no clock.
+  const env = mockEnv({ fetchedAt: T0, sourceUpdatedAt: T0 }, puts);
+  check("a correction with no confirmation clock is left alone",
+    await mod.expireMmdCorrection(env, withNext, at(600) + TTL + 60_000), false);
+}
+{
+  const puts = [];
+  const env = mockEnv({ fetchedAt: T0, sourceUpdatedAt: T0, confirmedAt: at(600) }, puts);
+  check("no correction means nothing to age",
+    await mod.expireMmdCorrection(env, { ...withNext, nextMs: null }, T0 + 10 * TTL), false);
+}
+
+// 11. A confirmed window arriving as `nextMs` is what the expiry clock dates;
+//     a prediction must not restart it, or a moving estimate would never age.
+{
+  const s = schedule([win(at(600), true)]);
+  const planned = plan(s, feed, T0);
+  const confirmedNext = planned.nextMs !== null &&
+    s.confirmed.some((w) => w.opens === planned.nextMs);
+  check("a prediction does not date itself as confirmed", confirmedNext, false);
+}
+{
+  const s = schedule([win(at(600), false)]);
+  const planned = plan(s, feed, T0);
+  const confirmedNext = planned.nextMs !== null &&
+    s.confirmed.some((w) => w.opens === planned.nextMs);
+  check("a confirmed nextMs dates itself", confirmedNext, true);
+}
+
 if (failures) {
   console.log(`\n${failures} failure(s)`);
   process.exit(1);

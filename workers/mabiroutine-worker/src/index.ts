@@ -767,6 +767,13 @@ const MMD_UA = "mabiroutine-worker/0.1 (personal, low-volume)";
 const MMD_MIN_GAP_MS = 30_000;
 const MMD_STALE_MS = 6 * 3600_000;
 const PURPLE_WINDOW_MS = 9e5;
+const PURPLE_PERIOD_MS = 2175 * 60_000;
+// A correction is a fact with a shelf life. If the source stops confirming, the
+// stored `nextMs` would otherwise be stepped by 36h15m forever from a spawn that
+// may no longer describe the cycle — after a maintenance re-phase it is simply
+// wrong. Past this age the worker drops the correction and the app falls back to
+// the record lattice, which is what it would have shown without a source.
+const MMD_CORRECTION_TTL_MS = PURPLE_PERIOD_MS + 4 * 3600_000;
 
 type MmdWindow = { opens: number; closes: number; confirmed: boolean };
 type MmdSchedule = { status: string; readAt: number; windows: MmdWindow[]; confirmed: MmdWindow[] };
@@ -795,16 +802,62 @@ export function parseMmdSchedule(raw: unknown, now: number): MmdSchedule | null 
   return { status, readAt, windows, confirmed: windows.filter((w) => w.confirmed) };
 }
 
-async function readMmdState(env: Env): Promise<{ fetchedAt: number; sourceUpdatedAt: number } | null> {
+const MMD_KEY = "purple:mmd";
+
+type MmdState = {
+  fetchedAt: number;
+  sourceUpdatedAt: number;
+  /** When the source last confirmed the correction the feed currently carries. */
+  confirmedAt?: number;
+};
+
+async function readMmdState(env: Env): Promise<MmdState | null> {
   try {
-    const v = (await env.PURPLE.get("purple:mmd", "json")) as unknown;
+    const v = (await env.PURPLE.get(MMD_KEY, "json")) as unknown;
     if (!v || typeof v !== "object") return null;
     const o = v as Record<string, unknown>;
     if (typeof o.fetchedAt !== "number" || typeof o.sourceUpdatedAt !== "number") return null;
-    return { fetchedAt: o.fetchedAt, sourceUpdatedAt: o.sourceUpdatedAt };
+    return {
+      fetchedAt: o.fetchedAt,
+      sourceUpdatedAt: o.sourceUpdatedAt,
+      confirmedAt: typeof o.confirmedAt === "number" ? o.confirmedAt : undefined,
+    };
   } catch {
     return null;
   }
+}
+
+/**
+ * Drop a forward correction the source has stopped confirming.
+ *
+ * The app steps a non-null `nextMs` by 36h15m forever and never consults the
+ * record while it is set, so a correction that stops being refreshed keeps
+ * predicting from a day that maintenance may have re-phased. Clearing it hands
+ * the app back to the record lattice. Returns whether it cleared anything.
+ */
+export async function expireMmdCorrection(
+  env: Env,
+  feed: { anchorMs: number; prevMs: number | null; nextMs: number | null; windows: MaintenanceWindow[]; updatedAt: number | null; updatedBy: string | null; auto: boolean; confidence: "verified" | "hardcoded" },
+  now: number
+): Promise<boolean> {
+  if (feed.nextMs === null || !feed.auto) return false;
+  const state = await readMmdState(env);
+  // A correction this worker did not write (a hand publish) is not ours to age.
+  if (!state || state.confirmedAt === undefined) return false;
+  if (now - state.confirmedAt <= MMD_CORRECTION_TTL_MS) return false;
+  const doc = parseScheduleDoc({
+    anchorMs: feed.anchorMs,
+    prevMs: feed.prevMs,
+    nextMs: null,
+    windows: feed.windows,
+    updatedAt: now,
+    updatedBy: "mmd-expired",
+    auto: true,
+  });
+  if (!doc) return false;
+  await env.PURPLE.put("purple:schedule", JSON.stringify(doc));
+  await appendHistoryBestEffort(env, scheduleHistoryEntries(feed, doc));
+  return true;
 }
 
 /**
@@ -842,6 +895,17 @@ export function planFromMmd(
 
 export async function runMmdSync(env: Env): Promise<{ written: boolean; reason: string }> {
   const now = Date.now();
+  try {
+    return await syncMmd(env, now);
+  } finally {
+    const feed = await readSchedule(env);
+    if (await expireMmdCorrection(env, feed, Date.now())) {
+      console.log("mmd correction expired; the record lattice is in charge again");
+    }
+  }
+}
+
+async function syncMmd(env: Env, now: number): Promise<{ written: boolean; reason: string }> {
   const state = await readMmdState(env);
   if (state && now - state.fetchedAt < MMD_MIN_GAP_MS) {
     return { written: false, reason: "polled less than 30 s ago" };
@@ -853,25 +917,31 @@ export async function runMmdSync(env: Env): Promise<{ written: boolean; reason: 
   const raw = (await res.json()) as unknown;
   const schedule = parseMmdSchedule(raw, now);
   if (!schedule) {
-    await env.PURPLE.put("purple:mmd", JSON.stringify({ fetchedAt: now, bad: true }));
+    await env.PURPLE.put(MMD_KEY, JSON.stringify({ fetchedAt: now, bad: true }));
     return { written: false, reason: "payload did not match the v1 contract" };
   }
   const sourceUpdatedAt = Date.parse(String((raw as Record<string, unknown>).sourceUpdatedAt ?? ""));
-  await env.PURPLE.put(
-    "purple:mmd",
-    JSON.stringify({
+  const previous = await readMmdState(env);
+  const stampState = (confirmedAt: number | undefined) =>
+    env.PURPLE.put(MMD_KEY, JSON.stringify({
       fetchedAt: now,
       sourceUpdatedAt: Number.isFinite(sourceUpdatedAt) ? sourceUpdatedAt : now,
+      confirmedAt,
       status: schedule.status,
       readAt: schedule.readAt,
       upcoming: schedule.windows,
-    })
-  );
+    }));
+  await stampState(previous?.confirmedAt);
 
   const current = await readSchedule(env);
   if (!current.auto) return { written: false, reason: "the doc is locked (auto=false)" };
   const change = planFromMmd(schedule, current, now);
-  if (!change) return { written: false, reason: "nothing newer than the feed" };
+  if (!change) {
+    // Nothing to write, but the source still confirms the correction the feed
+    // carries, so its clock restarts and it does not expire behind our back.
+    if (current.nextMs !== null) await stampState(current.nextMs);
+    return { written: false, reason: "nothing newer than the feed" };
+  }
 
   const doc = parseScheduleDoc({
     anchorMs: change.anchorMs,
@@ -885,6 +955,10 @@ export async function runMmdSync(env: Env): Promise<{ written: boolean; reason: 
   if (!doc) return { written: false, reason: "the planned doc failed the publish gate" };
   await env.PURPLE.put("purple:schedule", JSON.stringify(doc));
   await appendHistoryBestEffort(env, scheduleHistoryEntries(current, doc));
+  // Only a confirmed window is a fact worth dating; a prediction may move.
+  const confirmedNext = change.nextMs !== null &&
+    schedule.confirmed.some((w) => w.opens === change.nextMs);
+  await stampState(confirmedNext ? change.nextMs : previous?.confirmedAt);
   return { written: true, reason: "published" };
 }
 

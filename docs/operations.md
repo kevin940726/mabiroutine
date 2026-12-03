@@ -85,6 +85,16 @@ never touched, a payload that fails the contract publishes nothing, and the last
 good fetch is kept in `purple:mmd` for diagnosis. A rate limit answers 429 with
 `Retry-After`; the next tick simply tries again.
 
+**The correction expires.** The app steps a non-null `nextMs` by 36h15m forever
+and never consults the record while it is set, so a correction that stopped being
+refreshed would keep predicting from a day maintenance may have re-phased. The
+worker stamps `confirmedAt` whenever mmd still confirms the value the feed
+carries, and `expireMmdCorrection` clears `nextMs` once that stamp is older than
+one cycle plus four hours (40h15m), handing the app back to the record lattice —
+the answer it would have given with no source at all. The expiry runs in a
+`finally`, so a failed fetch still ages the value. A correction written by hand
+has no `confirmedAt` and is never aged by the worker.
+
 Cron edits take ~15 min to propagate (CF-documented). Tail with
 `pnpm wrangler tail --config workers/mabiroutine-worker/wrangler.jsonc`.
 
