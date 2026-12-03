@@ -64,7 +64,7 @@ async function subscriptionKeys() {
   return { p256dh: b64(new Uint8Array(raw)), auth: b64(auth) };
 }
 
-async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, status = 201, kv = {} } = {}) {
+async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, unusable = 0, status = 201, kv = {} } = {}) {
   const keys = await subscriptionKeys();
   const lanes = {
     hourly: Array.from({ length: subs }, (_, i) =>
@@ -83,9 +83,12 @@ async function makeEnv({ subs = 0, linked = 0, purpleSubs = 0, deadEvery = 0, st
   const info = new Map();
   lanes.hourly.forEach((e, i) => {
     const keyed = i < linked || dead.has(e);
+    // The LAST `unusable` rows carry key material that cannot decode, the way a
+    // leftover subscription from an old key pair does.
+    const broken = unusable > 0 && i >= lanes.hourly.length - unusable;
     info.set(e, {
-      p256dh: keyed ? keys.p256dh : "not-a-key",
-      auth: keyed ? keys.auth : "not-a-secret",
+      p256dh: broken ? "AAAA" : keyed ? keys.p256dh : "not-a-key",
+      auth: broken ? "AAAA" : keyed ? keys.auth : "not-a-secret",
       linkSession: i < linked ? `sess-${i}` : null,
       roster: i < linked ? JSON.stringify([{ cid: "c1", name: "英雄" }]) : null,
     });
@@ -189,6 +192,27 @@ const PAGE = 40;
   check("a 56-subscriber lane is served in pages, not all at once",
     [r.reason, r.sent > 0, r.sent < LANE], ["paged", true, true]);
   console.log(`     (${fetches.length} subrequests for ${r.sent} sends)`);
+}
+
+// 1b. A push service that answers 200 (not 201) is a delivery: it must count
+// as sent, advance the cursor, and stamp last_sent_at. The hourly lane counted
+// only 201 until 2026-12-03, which made successful sends look like no send at
+// all — 7 Apple rows sat un-stamped from 2026-10-21 because of it.
+for (const code of [200, 201, 202]) {
+  const { env, table } = await makeEnv({ subs: 4, linked: 4, status: code });
+  const r = await mod.runBarrierFanout(env);
+  check(`a ${code} counts as delivered and advances`,
+    [r.sent, r.reason, table.hourly.length], [4, "fanned-out", 4]);
+}
+
+// 1c. A row whose key material cannot decode can never deliver: it must be
+// pruned, not retried every hour for the life of the lane.
+{
+  const { env, table, fetches } = await makeEnv({ subs: 3, linked: 1, unusable: 2 });
+  const r = await mod.runBarrierFanout(env);
+  const attempted = fetches.filter((u) => u.includes("push.example")).length;
+  check("an undecodable key is pruned, not retried",
+    [r.pruned, table.hourly.length, attempted], [2, 1, 1]);
 }
 
 // 2. The whole lane completes across the window's ticks, each under the limit.

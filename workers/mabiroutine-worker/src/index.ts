@@ -594,6 +594,11 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
     }
     if (card.kind === "named") totals.named++;
     else totals.generic++;
+    // Undecodable key: no send can ever succeed, so mark it undeliverable
+    // (-2) rather than letting it fail here every hour for the lane's life.
+    if (subscriptionKeysUnusable(sub.p256dh, sub.auth)) {
+      return { endpoint: sub.endpoint, status: -2 };
+    }
     // Deep-link fields ride TOP-LEVEL per the SW contract (sw-push.js:
     // "the push payload is { title, body, tag, url?, task?, chars?, slot? }")
     // — nested under `data` they never reach notification.data and every tap
@@ -621,18 +626,31 @@ export async function runBarrierFanout(env: Env): Promise<FanoutReport> {
       return { endpoint: sub.endpoint, status: -1 };
     }
   });
-  const sent = statuses.filter((s) => s.status === 201).map((s) => s.endpoint);
-  const dead = statuses.filter((s) => s.status === 404 || s.status === 410).map((s) => s.endpoint);
+  // Any 2xx counts as delivered: services answer 200/201/202, and counting
+  // only 201 (as this lane did until 2026-12-03) makes a successful send look
+  // like no send at all — invisible to `sent`, to the cursor's stall guard and
+  // to last_sent_at. The purple lane was fixed in 2026-09-30 (bb1e4f1) and the
+  // hourly lane kept the bug; 7 web.push.apple.com rows have sat un-stamped
+  // since 2026-10-21 because of it.
+  const sent = statuses.filter((s) => s.status >= 200 && s.status < 300).map((s) => s.endpoint);
+  const dead = statuses
+    .filter((s) => s.status === 404 || s.status === 410)
+    .map((s) => s.endpoint);
+  // -2 is undeliverable key material: never attempted, can never succeed, so
+  // it is pruned with the dead endpoints instead of failing every hour. A
+  // `silenced` row is status 0 and is deliberately NOT here: it was skipped
+  // because the subscriber is caught up, and pruning that would be data loss.
+  const unusable = statuses.filter((s) => s.status === -2).map((s) => s.endpoint);
+  // A page that attempted nothing (every row silenced) must advance; before
+  // this, such a page held the cursor to the cutoff.
+  const attempted = statuses.filter((s) => s.status !== 0 && s.status !== -2).length;
+  const stalled = attempted > 0 && sent.length === 0 && dead.length === 0;
+  logStatuses("barrier", statuses);
   // Lane-scoped (shared helper below): a dead hourly endpoint must not
   // delete the purple row on the same endpoint, nor stamp its timestamp.
-  await writeSendBatch(env, sent, dead, now, "hourly");
+  await writeSendBatch(env, sent, [...dead, ...unusable], now, "hourly");
   totals.sent += sent.length;
-  totals.pruned += dead.length;
-  // Advance only when the page actually did something: a page where every push
-  // failed transiently is retried by the next tick instead of skipped. A page
-  // with nothing sendable (every row filtered out) must advance, or the lane
-  // would stall behind it forever.
-  const stalled = subs.length > 0 && sent.length === 0 && dead.length === 0;
+  totals.pruned += dead.length + unusable.length;
   const lastListed = listed.rows.length
     ? textOf(listed.rows[listed.rows.length - 1][0])
     : after;
@@ -682,6 +700,40 @@ export async function runMinuteTick(
     errors.push(`purple: ${String(e)}`);
   }
   return { barrier, purple, errors };
+}
+
+/**
+ * A subscription whose key material cannot produce a P-256 point or a 16-byte
+ * auth secret can never deliver, no matter how often it is retried. Checked
+ * before sending so the fanout can prune it instead of re-attempting it every
+ * hour forever (the 2026-12-03 gate found such a row retrying indefinitely).
+ */
+function subscriptionKeysUnusable(p256dh: string, auth: string): boolean {
+  try {
+    if (b64urlToBytes(p256dh).length !== 65) return true;
+    return b64urlToBytes(auth).length !== 16;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Temporary diagnostic (2026-12-03): the hourly lane discarded response status
+ * numbers, so nobody could tell a dead Apple endpoint from a 200 that the old
+ * 201-only count hid. One log line per fanout names each status and the count,
+ * so a real send is evidence instead of a guess. Remove once the 12 stale
+ * Apple rows are explained (see docs/operations.md § Stale subscriptions).
+ */
+function logStatuses(lane: string, statuses: { endpoint: string; status: number }[]): void {
+  if (!statuses.length) return;
+  const by = new Map<number, number>();
+  for (const s of statuses) by.set(s.status, (by.get(s.status) ?? 0) + 1);
+  const summary = [...by.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}x${v}`).join(" ");
+  const odd = statuses.filter((s) => !(s.status >= 200 && s.status < 300) && s.status !== 404 && s.status !== 410);
+  console.log(
+    `push status ${lane}: ${summary}` +
+      (odd.length ? ` | not-delivered: ${odd.slice(0, 8).map((s) => `${s.status}@${s.endpoint.slice(-10)}`).join(",")}` : ""),
+  );
 }
 
 /** The hourly lane's page cursor; slot-scoped so each hour starts fresh. */
@@ -1596,6 +1648,7 @@ export async function runPurpleFanout(env: Env): Promise<PurpleFanoutReport> {
   // re-firing the whole lane.
   const sent = statuses.filter((s) => s.status >= 200 && s.status < 300).map((s) => s.endpoint);
   const dead = statuses.filter((s) => s.status === 404 || s.status === 410).map((s) => s.endpoint);
+  logStatuses("purple", statuses);
 
   // Every attempted send failed transiently (a push-service blip, or sendPush
   // throwing for all of them): hold the cursor so the next tick retries this
