@@ -19,6 +19,7 @@ const IDENTITY_UNRESOLVED = new Set(["no-character", "stale-match", "ambiguous-c
 
 function onMessage(message: LinkMessage): void {
   if (message.type !== "snapshot" && message.type !== "delta") return;
+  useAppStore.getState().checkResets();
   let current = loadLinkDevice();
   let state = useAppStore.getState();
 

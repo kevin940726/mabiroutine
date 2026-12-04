@@ -58,8 +58,7 @@ function defaultChar(name: string): Character {
 // GC'd server-side; these deletions never propagate (no tombstones, no
 // markers, no suppression). Runs on every checkResets tick (idempotent,
 // cheap) — a device waking at any hour prunes exactly its stale values.
-function applyResets(state: AppState): Partial<AppState> {
-  const now = new Date();
+function applyResets(state: AppState, now: Date = new Date()): Partial<AppState> {
   const patch: Partial<AppState> = {};
   if (shouldDailyReset(state.lastDailyReset, now)) patch.lastDailyReset = currentDailyBucket(now);
   if (shouldWeeklyReset(state.lastWeeklyReset, now)) patch.lastWeeklyReset = getTaipeiWeekKey(now);
@@ -112,6 +111,16 @@ function applyResets(state: AppState): Partial<AppState> {
     return {};
   }
   return patch;
+}
+
+/** Prune expired cycle buckets before a write reads or re-stamps shared taskBuckets. */
+function withFreshBuckets<T extends AppState>(
+  state: T,
+  now: Date = new Date()
+): { state: T; reset: Partial<AppState> } {
+  const reset = applyResets(state, now);
+  if (Object.keys(reset).length === 0) return { state, reset };
+  return { state: { ...state, ...reset }, reset };
 }
 
 /** Pre-write values of one 定期委託 turn-in (parent + sub-counters) for the
@@ -1105,16 +1114,18 @@ export const useAppStore = create<Store>()(
 
       toggleCheck: (taskId, isAccount) =>
         set((s) => {
-          guardTap(taskId, isAccount, s);
-          const bucket = cycleBucketFor(taskId, s.customTasks, new Date());
+          const now = new Date();
+          const { state: base, reset } = withFreshBuckets(s, now);
+          guardTap(taskId, isAccount, base);
+          const bucket = cycleBucketFor(taskId, base.customTasks, now);
           // Explicit unchecked is a PRESENT false, not an absence: absence
           // means "reset pruned" and stays silent on the wire (rev 3), so
           // deleting here would never reach the server and the next pull
           // would resurrect the server's true. Presence is the propagation bit.
           if (isAccount) {
-            const cur = s.accountValues[taskId];
-            const next = { ...s.accountValues };
-            const nextBuckets = { ...s.taskBuckets };
+            const cur = base.accountValues[taskId];
+            const next = { ...base.accountValues };
+            const nextBuckets = { ...base.taskBuckets };
             if (cur) {
               next[taskId] = false;
               nextBuckets[taskId] = bucket;
@@ -1122,54 +1133,76 @@ export const useAppStore = create<Store>()(
               next[taskId] = true;
               nextBuckets[taskId] = bucket;
             }
-            return { accountValues: next, taskBuckets: nextBuckets };
+            return { ...reset, accountValues: next, taskBuckets: nextBuckets };
           }
-          const char = s.characters.find((c) => c.id === s.activeCharId);
-          if (!char) return s;
+          const char = base.characters.find((c) => c.id === base.activeCharId);
+          if (!char) return reset;
           const cur = char.taskValues[taskId];
           const nextVal = cur ? false : true;
-          const nextBuckets = { ...s.taskBuckets, [taskId]: bucket };
+          const nextBuckets = { ...base.taskBuckets, [taskId]: bucket };
           return {
+            ...reset,
             taskBuckets: nextBuckets,
-            characters: s.characters.map((c) =>
-              c.id === s.activeCharId ? { ...c, taskValues: { ...c.taskValues, [taskId]: nextVal } } : c
+            characters: base.characters.map((c) =>
+              c.id === base.activeCharId ? { ...c, taskValues: { ...c.taskValues, [taskId]: nextVal } } : c
             ),
           };
         }),
 
       setCounter: (taskId, value, isAccount) =>
         set((s) => {
-          guardTap(taskId, isAccount, s);
+          const now = new Date();
+          const { state: base, reset } = withFreshBuckets(s, now);
+          guardTap(taskId, isAccount, base);
           const clamped = Math.max(0, value);
           // Zero is a PRESENT 0 for the same reason as toggleCheck's false:
           // deleting would stay silent and the server's old count would
           // resurrect on the next pull. Stale-cycle zeros prune like the
           // values they zero (bucket goes stale with the cycle).
-          const bucket = cycleBucketFor(taskId, s.customTasks, new Date());
-          const nextBuckets = { ...s.taskBuckets, [taskId]: bucket };
+          const bucket = cycleBucketFor(taskId, base.customTasks, now);
+          const nextBuckets = { ...base.taskBuckets, [taskId]: bucket };
           if (isAccount) {
-            return { accountValues: { ...s.accountValues, [taskId]: clamped }, taskBuckets: nextBuckets };
+            return { ...reset, accountValues: { ...base.accountValues, [taskId]: clamped }, taskBuckets: nextBuckets };
           }
           return {
+            ...reset,
             taskBuckets: nextBuckets,
-            characters: s.characters.map((c) =>
-              c.id === s.activeCharId ? { ...c, taskValues: { ...c.taskValues, [taskId]: clamped } } : c
+            characters: base.characters.map((c) =>
+              c.id === base.activeCharId ? { ...c, taskValues: { ...c.taskValues, [taskId]: clamped } } : c
             ),
           };
         }),
       applyLinkWrites: (writes) =>
         set((s) => {
           if (!writes.length) return {};
-          let characters = s.characters;
-          const accountValues = { ...s.accountValues };
-          const taskBuckets = { ...s.taskBuckets };
-          let hiddenAccountTaskIds = s.hiddenAccountTaskIds;
-          let changed = false;
+          const now = new Date();
+          const { state: base, reset } = withFreshBuckets(s, now);
+          let characters = base.characters;
+          const accountValues = { ...base.accountValues };
+          const taskBuckets = { ...base.taskBuckets };
+          let hiddenAccountTaskIds = base.hiddenAccountTaskIds;
+          let changed = Object.keys(reset).length > 0;
+          const dropRolledSiblings = (taskId: string, scope: "account" | "character", targetCharId?: string) => {
+            if (scope === "character" && taskId in accountValues) {
+              delete accountValues[taskId];
+            }
+            characters = characters.map((c) => {
+              if (scope === "character" && c.id === targetCharId) return c;
+              if (!(taskId in c.taskValues)) return c;
+              const nextValues = { ...c.taskValues };
+              delete nextValues[taskId];
+              return { ...c, taskValues: nextValues };
+            });
+          };
           for (const w of writes) {
             const hide = w.finished === true;
+            const prevBucket = taskBuckets[w.taskId];
+            const rolled =
+              prevBucket !== undefined && prevBucket !== w.bucket && !carriesOverCycle(w.taskId);
             if (w.scope === "account") {
+              if (rolled) dropRolledSiblings(w.taskId, "account");
               const moved =
-                accountValues[w.taskId] !== w.value || taskBuckets[w.taskId] !== w.bucket;
+                rolled || accountValues[w.taskId] !== w.value || taskBuckets[w.taskId] !== w.bucket;
               const hiding = hide && !hiddenAccountTaskIds.includes(w.taskId);
               if (!moved && !hiding) continue;
               if (moved) {
@@ -1181,10 +1214,18 @@ export const useAppStore = create<Store>()(
               continue;
             }
             const idx = characters.findIndex((c) => c.id === w.charId);
-            if (idx < 0) continue;
+            if (idx < 0) {
+              if (rolled) {
+                dropRolledSiblings(w.taskId, "character");
+                delete taskBuckets[w.taskId];
+                changed = true;
+              }
+              continue;
+            }
+            if (rolled) dropRolledSiblings(w.taskId, "character", w.charId);
             const target = characters[idx];
             const moved =
-              target.taskValues[w.taskId] !== w.value || taskBuckets[w.taskId] !== w.bucket;
+              rolled || target.taskValues[w.taskId] !== w.value || taskBuckets[w.taskId] !== w.bucket;
             const hiding = hide && !target.hiddenTaskIds.includes(w.taskId);
             if (!moved && !hiding) continue;
             characters = characters.map((c, i) =>
@@ -1204,11 +1245,12 @@ export const useAppStore = create<Store>()(
             changed = true;
           }
           return changed
-            ? { characters, accountValues, taskBuckets, hiddenAccountTaskIds }
+            ? { ...reset, characters, accountValues, taskBuckets, hiddenAccountTaskIds }
             : {};
         }),
 
       incCounter: (taskId, delta, isAccount) => {
+        get().checkResets();
         const s = get();
         const isAcc = isAccount;
         const raw = isAcc ? s.accountValues[taskId] : s.getActiveChar()?.taskValues[taskId];
@@ -1226,17 +1268,18 @@ export const useAppStore = create<Store>()(
 
       writeBlackHole: (patch, isAccount) =>
         set((s) => {
-          guardTap(BLACK_HOLE_ID, isAccount, s);
           const now = new Date();
-          const nextBuckets = { ...s.taskBuckets };
+          const { state: base, reset } = withFreshBuckets(s, now);
+          guardTap(BLACK_HOLE_ID, isAccount, base);
+          const nextBuckets = { ...base.taskBuckets };
           // Stamp only the halves this write touches; each row's own cycle
           // decides its bucket (the weekly bank is a week key, today's daily a
           // day key). An absent half keeps its value AND its provenance.
           if (patch.bank !== undefined) {
-            nextBuckets[BLACK_HOLE_ID] = cycleBucketFor(BLACK_HOLE_ID, s.customTasks, now);
+            nextBuckets[BLACK_HOLE_ID] = cycleBucketFor(BLACK_HOLE_ID, base.customTasks, now);
           }
           if (patch.today !== undefined) {
-            nextBuckets[BLACK_HOLE_DAILY_ID] = cycleBucketFor(BLACK_HOLE_DAILY_ID, s.customTasks, now);
+            nextBuckets[BLACK_HOLE_DAILY_ID] = cycleBucketFor(BLACK_HOLE_DAILY_ID, base.customTasks, now);
           }
           const write = (target: Record<string, number | boolean>): Record<string, number | boolean> => {
             const next = { ...target };
@@ -1246,16 +1289,18 @@ export const useAppStore = create<Store>()(
             if (patch.today !== undefined) next[BLACK_HOLE_DAILY_ID] = patch.today;
             return next;
           };
-          if (isAccount) return { accountValues: write(s.accountValues), taskBuckets: nextBuckets };
+          if (isAccount) return { ...reset, accountValues: write(base.accountValues), taskBuckets: nextBuckets };
           return {
+            ...reset,
             taskBuckets: nextBuckets,
-            characters: s.characters.map((c) =>
-              c.id === s.activeCharId ? { ...c, taskValues: write(c.taskValues) } : c
+            characters: base.characters.map((c) =>
+              c.id === base.activeCharId ? { ...c, taskValues: write(c.taskValues) } : c
             ),
           };
         }),
 
       recordGoalRound: (taskId, isAccount, childBefore) => {
+        get().checkResets();
         const s = get();
         const children = subTaskIds(taskId);
         guardTap([taskId, ...children], isAccount, s);
@@ -1292,6 +1337,7 @@ export const useAppStore = create<Store>()(
       },
 
       restoreGoalValues: (undo, isAccount) => {
+        get().checkResets();
         const s = get();
         guardTap(undo.map(({ id }) => id), isAccount, s);
         const now = new Date();
@@ -1323,6 +1369,7 @@ export const useAppStore = create<Store>()(
           // a deleted clear would stay silent and resurrect on next pull.
           // Tids with no stored value stay absent (nothing to propagate).
           const now = new Date();
+          const { state: base, reset } = withFreshBuckets(s, now);
           const zeroOut = (
             values: Record<string, number | boolean>,
             ids: Set<string> | ((id: string) => boolean)
@@ -1337,10 +1384,10 @@ export const useAppStore = create<Store>()(
             }
             return { values: next, touched };
           };
-          const stamp = (base: Record<string, string>, touched: string[]): Record<string, string> => {
-            const nextBuckets = { ...base };
+          const stamp = (baseBuckets: Record<string, string>, touched: string[]): Record<string, string> => {
+            const nextBuckets = { ...baseBuckets };
             for (const id of touched) {
-              nextBuckets[id] = cycleBucketFor(id, s.customTasks, now);
+              nextBuckets[id] = cycleBucketFor(id, base.customTasks, now);
             }
             return nextBuckets;
           };
@@ -1350,17 +1397,17 @@ export const useAppStore = create<Store>()(
           // first row's kind and silently skipped the weekly half.
           if (section === "account") {
             const match = (id: string): boolean => {
-              const t = [...BUILTIN_TASKS, ...s.customTasks].find((x) => x.id === id);
+              const t = [...BUILTIN_TASKS, ...base.customTasks].find((x) => x.id === id);
               return !!t && t.section === "account";
             };
-            const { values: nextAcc, touched } = zeroOut(s.accountValues, match);
-            guardTap(touched, true, s);
-            return { accountValues: nextAcc, taskBuckets: stamp(s.taskBuckets, touched) };
+            const { values: nextAcc, touched } = zeroOut(base.accountValues, match);
+            guardTap(touched, true, base);
+            return { ...reset, accountValues: nextAcc, taskBuckets: stamp(base.taskBuckets, touched) };
           }
-          const char = s.getActiveChar();
-          if (!char) return s;
+          const char = base.characters.find((c) => c.id === base.activeCharId) ?? base.characters[0];
+          if (!char) return reset;
           const idsToClear = new Set<string>();
-          for (const t of [...BUILTIN_TASKS, ...s.customTasks]) {
+          for (const t of [...BUILTIN_TASKS, ...base.customTasks]) {
             if (t.section !== section) continue;
             idsToClear.add(t.id);
           }
@@ -1369,26 +1416,27 @@ export const useAppStore = create<Store>()(
           // pinCycleOf reads both namespaces, so a shop:: counter clears with
           // its cycle too instead of being skipped as an unknown id.
           if (section === "daily" || section === "weekly") {
-            for (const pid of s.barterPins) {
+            for (const pid of base.barterPins) {
               if (pinCycleOf(pid) === section) idsToClear.add(pid);
             }
           }
-          const target = s.characters.find((c) => c.id === s.activeCharId) ?? char;
+          const target = base.characters.find((c) => c.id === base.activeCharId) ?? char;
           const { values: nextVal, touched } = zeroOut(target.taskValues, idsToClear);
-          guardTap(touched, false, s);
-          const nextChars = s.characters.map((c) => (c.id === s.activeCharId ? { ...c, taskValues: nextVal } : c));
+          guardTap(touched, false, base);
+          const nextChars = base.characters.map((c) => (c.id === base.activeCharId ? { ...c, taskValues: nextVal } : c));
           // server-shared pins render in this cycle's subsection but live in
           // accountValues — a section clear clears them too (they belong to this
           // cycle's UI, and the pool is shared so one clear clears for all).
           const sharedIds = new Set(
-            s.barterPins.filter((pid) => isServerSharedPinId(pid) && pinCycleOf(pid) === section)
+            base.barterPins.filter((pid) => isServerSharedPinId(pid) && pinCycleOf(pid) === section)
           );
-          const { values: nextAcc, touched: touchedAcc } = zeroOut(s.accountValues, sharedIds);
-          guardTap(touchedAcc, true, s);
+          const { values: nextAcc, touched: touchedAcc } = zeroOut(base.accountValues, sharedIds);
+          guardTap(touchedAcc, true, base);
           return {
+            ...reset,
             characters: nextChars,
             accountValues: nextAcc,
-            taskBuckets: stamp(stamp(s.taskBuckets, touched), touchedAcc),
+            taskBuckets: stamp(stamp(base.taskBuckets, touched), touchedAcc),
           };
         }),
 
@@ -1419,15 +1467,31 @@ export const useAppStore = create<Store>()(
         }),
       updateCustomTask: (id, patch) =>
         set((s) => {
+          const now = new Date();
           const nextCustoms = s.customTasks.map((t) => (t.id === id ? { ...t, ...patch } : t));
           const nextBuckets = { ...s.taskBuckets };
           // A kind change moves the value to a different cycle (day ↔ week):
           // the old bucket would read as stale and the next prune would eat
-          // a check the user never cleared. Re-stamp current-bucket instead.
+          // a check the user never cleared. Re-stamp current-bucket when live
+          // under the old kind; drop stale values rather than laundering them.
           const oldKind = s.customTasks.find((t) => t.id === id)?.kind;
           const newKind = (patch as Partial<Task>).kind;
           if (newKind !== undefined && oldKind !== undefined && newKind !== oldKind && nextBuckets[id] !== undefined) {
-            nextBuckets[id] = cycleBucketFor(id, nextCustoms, new Date());
+            const oldExpected = cycleBucketFor(id, s.customTasks, now);
+            if (nextBuckets[id] === oldExpected || carriesOverCycle(id)) {
+              nextBuckets[id] = cycleBucketFor(id, nextCustoms, now);
+            } else {
+              delete nextBuckets[id];
+              const nextChars = s.characters.map((c) => {
+                if (!(id in c.taskValues)) return c;
+                const nextValues = { ...c.taskValues };
+                delete nextValues[id];
+                return { ...c, taskValues: nextValues };
+              });
+              const nextAcc = { ...s.accountValues };
+              delete nextAcc[id];
+              return { customTasks: nextCustoms, taskBuckets: nextBuckets, characters: nextChars, accountValues: nextAcc };
+            }
           }
           return { customTasks: nextCustoms, taskBuckets: nextBuckets };
         }),

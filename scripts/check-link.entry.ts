@@ -319,6 +319,14 @@ saveLinkDevice({
     [`c1:weekly@${oldWeek}`]: T,
     [`c1:weekend@${oldWeekend}`]: T,
   },
+  watermarks: {
+    [`c1:daily@${dailyNow}`]: { at: T, value: true },
+    [`c1:${BLACK_HOLE}@${weekNow}#src`]: { at: T, value: 3, op: 170698 },
+    [`c1:weekend@${weekendNow}`]: { at: T, value: true },
+    [`c1:daily@${oldDaily}`]: { at: T - 86400, value: true },
+    [`c1:${BLACK_HOLE}@${oldWeek}#src`]: { at: T - 8 * 86400, value: 2, op: 170698 },
+    [`c1:weekend@${oldWeekend}`]: { at: T - 8 * 86400, value: true },
+  },
 });
 const loaded = loadLinkDevice();
 assert(
@@ -332,6 +340,18 @@ assert(
     loaded.localWrites[`c1:weekly@${oldWeek}`] === undefined &&
     loaded.localWrites[`c1:weekend@${oldWeekend}`] === undefined,
   "stale daily, weekly and weekend buckets are pruned on load"
+);
+assert(
+  loaded.watermarks[`c1:daily@${dailyNow}`]?.value === true &&
+    loaded.watermarks[`c1:${BLACK_HOLE}@${weekNow}#src`]?.value === 3 &&
+    loaded.watermarks[`c1:weekend@${weekendNow}`]?.value === true,
+  "live daily, weekly#src and weekend watermarks survive a load"
+);
+assert(
+  loaded.watermarks[`c1:daily@${oldDaily}`] === undefined &&
+    loaded.watermarks[`c1:${BLACK_HOLE}@${oldWeek}#src`] === undefined &&
+    loaded.watermarks[`c1:weekend@${oldWeekend}`] === undefined,
+  "stale daily, weekly#src and weekend watermarks are pruned on load"
 );
 
 const weeklyOnly = applyLinkRows(base({ rows: [{ ...rows.blackHole, at: T }] }));

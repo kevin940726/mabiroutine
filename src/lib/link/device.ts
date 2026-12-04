@@ -38,20 +38,42 @@ function rec(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function pruneLocalWrites(
-  writes: Record<string, number>,
-  now: Date
-): Record<string, number> {
-  const live = new Set([
+function liveBuckets(now: Date): Set<string> {
+  return new Set([
     currentDailyBucket(now),
     getTaipeiWeekKey(now),
     currentWeekendBucket(now),
   ]);
+}
+
+function pruneLocalWrites(
+  writes: Record<string, number>,
+  now: Date
+): Record<string, number> {
+  const live = liveBuckets(now);
   const out: Record<string, number> = {};
   for (const [key, at] of Object.entries(writes)) {
     if (!Number.isFinite(at)) continue;
     const bucket = key.slice(key.lastIndexOf("@") + 1);
     if (live.has(bucket)) out[key] = at;
+  }
+  return out;
+}
+
+function pruneWatermarks(
+  watermarks: Record<string, unknown>,
+  now: Date
+): Record<string, LinkStamp> {
+  const live = liveBuckets(now);
+  const out: Record<string, LinkStamp> = {};
+  for (const [key, stamp] of Object.entries(watermarks)) {
+    if (!rec(stamp) || typeof stamp.at !== "number" || !Number.isFinite(stamp.at)) {
+      continue;
+    }
+    const base = key.endsWith("#src") ? key.slice(0, -4) : key;
+    const sep = base.lastIndexOf("@");
+    const bucket = sep >= 0 ? base.slice(sep + 1) : "";
+    if (live.has(bucket)) out[key] = stamp as LinkStamp;
   }
   return out;
 }
@@ -71,14 +93,13 @@ export function loadLinkDevice(): LinkDeviceState {
         if (typeof at === "number" && Number.isFinite(at)) localWrites[key] = at;
       }
     }
+    const now = new Date();
     return {
       version: 1,
       token: typeof blob.token === "string" ? blob.token : "",
       match: rec(blob.match) ? (blob.match as Record<string, string>) : {},
-      localWrites: pruneLocalWrites(localWrites, new Date()),
-      watermarks: rec(blob.watermarks)
-        ? (blob.watermarks as Record<string, LinkStamp>)
-        : {},
+      localWrites: pruneLocalWrites(localWrites, now),
+      watermarks: rec(blob.watermarks) ? pruneWatermarks(blob.watermarks, now) : {},
       blackHole: rec(blob.blackHole) ? (blob.blackHole as Record<string, LinkBlackHole>) : {},
       lastFrameAt: typeof blob.lastFrameAt === "number" ? blob.lastFrameAt : null,
     };

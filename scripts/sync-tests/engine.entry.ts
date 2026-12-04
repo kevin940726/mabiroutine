@@ -1430,6 +1430,117 @@ function makeEngine(
   ok("E27 the next round pushes the edit", server.flat[key] === 3, server.flat[key]);
 }
 
+// E28: applyLinkWrites landing after a 06:00 rollover before checkResets() must
+// prune yesterday's stale buckets across all characters instead of laundering
+// other characters' yesterday clears into today's bucket.
+{
+  isolate();
+  seedStore({
+    ...snap(
+      { "daily-dungeon": true, "deep-dungeon": true },
+      { "daily-dungeon": YESTERDAY, "deep-dungeon": YESTERDAY },
+      YESTERDAY,
+      THIS_WEEK
+    ),
+    characters: [
+      { id: "c1", name: "A", taskValues: { "daily-dungeon": true, "deep-dungeon": true }, hiddenTaskIds: [] },
+      { id: "c2", name: "B", taskValues: { "daily-dungeon": true, "deep-dungeon": true }, hiddenTaskIds: [] },
+    ],
+  });
+  useAppStore.getState().applyLinkWrites([
+    {
+      taskId: "daily-dungeon",
+      scope: "character",
+      charId: "c1",
+      value: true,
+      bucket: TODAY,
+      at: Date.now() / 1000,
+      op: 170497,
+    },
+  ]);
+  const st = useAppStore.getState();
+  const tv1 = st.characters[0]?.taskValues as Record<string, unknown>;
+  const tv2 = st.characters[1]?.taskValues as Record<string, unknown>;
+  ok("E28 c1 gets today's daily-dungeon clear", tv1["daily-dungeon"] === true, tv1);
+  ok("E28 c2 yesterday daily-dungeon pruned instead of laundered", tv2["daily-dungeon"] === undefined, tv2);
+  ok("E28 both characters' yesterday deep-dungeon pruned", tv1["deep-dungeon"] === undefined && tv2["deep-dungeon"] === undefined, { tv1, tv2 });
+  const flat = flattenSnapshot(buildSnapshot());
+  ok(
+    "E28 snapshot emits no laundered today key for c2",
+    !(`v:c2:daily-dungeon@${TODAY}` in flat) && !(`v:c2:deep-dungeon@${TODAY}` in flat),
+    flat
+  );
+}
+
+// E29: manual rollover actions before checkResets() also prune stale buckets
+// instead of reading stale counts or laundering sibling characters / kinds.
+{
+  isolate();
+  seedStore({
+    ...snap(
+      { "daily-dungeon": true, "daily-challenge": 8 },
+      { "daily-dungeon": YESTERDAY, "daily-challenge": YESTERDAY },
+      YESTERDAY,
+      THIS_WEEK
+    ),
+    characters: [
+      { id: "c1", name: "A", taskValues: { "daily-dungeon": true, "daily-challenge": 8 }, hiddenTaskIds: [] },
+      { id: "c2", name: "B", taskValues: { "daily-dungeon": true, "daily-challenge": 8 }, hiddenTaskIds: [] },
+    ],
+  });
+  useAppStore.getState().toggleCheck("daily-dungeon", false);
+  let st = useAppStore.getState();
+  ok(
+    "E29 toggleCheck on stale day checks c1 and prunes c2",
+    st.characters[0]?.taskValues["daily-dungeon"] === true &&
+      st.characters[1]?.taskValues["daily-dungeon"] === undefined,
+    st.characters
+  );
+
+  useAppStore.getState().incCounter("daily-challenge", 1, false);
+  st = useAppStore.getState();
+  ok(
+    "E29 incCounter after rollover starts from 0+1 and prunes c2",
+    st.characters[0]?.taskValues["daily-challenge"] === 1 &&
+      st.characters[1]?.taskValues["daily-challenge"] === undefined,
+    st.characters
+  );
+
+  seedStore({
+    ...snap(
+      { "deep-dungeon": true },
+      { "deep-dungeon": YESTERDAY },
+      YESTERDAY,
+      THIS_WEEK
+    ),
+    characters: [
+      { id: "c1", name: "A", taskValues: { "deep-dungeon": true }, hiddenTaskIds: [] },
+      { id: "c2", name: "B", taskValues: { "deep-dungeon": true }, hiddenTaskIds: [] },
+    ],
+  });
+  useAppStore.getState().clearSection("daily");
+  st = useAppStore.getState();
+  ok(
+    "E29 clearSection on stale day prunes c2 instead of laundering",
+    st.characters[1]?.taskValues["deep-dungeon"] === undefined &&
+      st.taskBuckets["deep-dungeon"] === undefined,
+    { tv2: st.characters[1]?.taskValues, buckets: st.taskBuckets }
+  );
+
+  const staleCustom = {
+    ...snap({ cx1: true }, { cx1: YESTERDAY }, YESTERDAY, THIS_WEEK),
+    customTasks: [{ id: "cx1", name: "X", kind: "daily", section: "custom", type: "check", order: 10 }],
+  };
+  seedStore(staleCustom);
+  useAppStore.getState().updateCustomTask("cx1", { kind: "weekly" });
+  st = useAppStore.getState();
+  ok(
+    "E29 updateCustomTask kind change prunes stale value instead of laundering into week",
+    st.characters[0]?.taskValues.cx1 === undefined && st.taskBuckets.cx1 === undefined,
+    { tv: st.characters[0]?.taskValues, buckets: st.taskBuckets }
+  );
+}
+
 setPullHook(null);
 console.log(failures === 0 ? "ALL ENGINE SCENARIOS PASSED" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

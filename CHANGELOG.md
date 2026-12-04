@@ -4,6 +4,13 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-12-04 — Reset rollover fix
+<!-- whats-new: none -->
+
+### Chores
+- Prevent yesterday's clears on other characters from carrying over into a new cycle when Link or a tap updates one character right after a 06:00 reset.
+- Prune expired cycle watermarks from Link device storage on load.
+
 ## 2026-12-04 — Link reconnect and character matching
 
 ### Fixes
