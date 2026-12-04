@@ -179,7 +179,9 @@ character switch with no row change arrives as a delta with `rows: []`.
    app is never written; it applies only once the user pins that deal from the
    merchant panel. With no Link panel there is no offer list to act on.
 7. **Stale is explicit.** `lastFrameAt` older than 30 s shows 未更新 and a
-   closed socket shows 連線失敗. Neither is rendered as current.
+   closed socket shows 連線失敗. Neither is rendered as current. Unmatched
+   characters count into `unmatchedCount` in Link status, and `permission`,
+   `quarantined`, or unmatched characters light the amber menu indicator.
 
 ### Special rows
 
@@ -194,9 +196,8 @@ character switch with no row change arrives as a delta with `rows: []`.
   0..7; the app does not decode `op`, so it cannot tell the two scales apart by
   value, and a stale producer keeps the row wrong until it sends the 7-bank
   scale.
-  A zero weekly count stores bank 7. The producer currently does not emit a
-  zero, so a fully spent bank can read wrong until the next non-zero snapshot,
-  and the week's last daily slot needs a local tap or drag to complete.
+  A zero weekly count stores bank 7 cleanly; the weekly balance only needs to
+  reflect an observed weekly frame (`changed: true` or first reading).
   The today/daily inputs do not enter the bank; `black-hole-daily` drives the
   tile's `8 - bank - today` and `resolved / 14`. `black-hole-today` is aux
   telemetry, not a stored row.

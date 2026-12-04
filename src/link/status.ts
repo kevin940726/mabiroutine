@@ -18,6 +18,7 @@ export type LinkStatus = {
   capturePaused: boolean;
   trust: LinkTrust;
   trustReason: string | null;
+  unmatchedCount: number;
 };
 
 const EMPTY: LinkStatus = {
@@ -27,6 +28,7 @@ const EMPTY: LinkStatus = {
   capturePaused: false,
   trust: null,
   trustReason: null,
+  unmatchedCount: 0,
 };
 
 let current: LinkStatus = EMPTY;

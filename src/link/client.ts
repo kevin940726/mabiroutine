@@ -73,6 +73,7 @@ export class LinkClient {
   start(): void {
     this.clearTimers();
     this.closeSocket();
+    this.stopped = false;
     this.blocked = false;
     this.everConnected = false;
     this.attempt = 0;

@@ -12,39 +12,46 @@ import { watchLinkPermission, type BlockedPermission } from "@/link/permission";
 let client: LinkClient | null = null;
 let unwatch: (() => void) | null = null;
 let watching = false;
+let snapshotUnmatched = 0;
 
 const GUARD_LOG_AFTER_SECONDS = 30;
+const IDENTITY_UNRESOLVED = new Set(["no-character", "stale-match", "ambiguous-character"]);
 
 function onMessage(message: LinkMessage): void {
   if (message.type !== "snapshot" && message.type !== "delta") return;
   let current = loadLinkDevice();
   let state = useAppStore.getState();
 
-  if (message.type === "snapshot" && message.characters.length) {
-    const plan = planIdentities(
-      state.characters,
-      message.characters,
-      current.match,
-      message.active?.gameId
-    );
-    let created: { cid: string; name: string }[] = [];
-    if (plan.renames.length || plan.creates.length) {
-      created = state.adoptLinkIdentities({
-        renames: plan.renames.map((r) => ({ cid: r.cid, name: r.name })),
-        creates: plan.creates.map((c) => ({ name: c.name })),
-      }).created;
+  if (message.type === "snapshot") {
+    if (message.characters.length) {
+      const plan = planIdentities(
+        state.characters,
+        message.characters,
+        current.match,
+        message.active?.gameId
+      );
+      snapshotUnmatched = plan.unmatched.length;
+      let created: { cid: string; name: string }[] = [];
+      if (plan.renames.length || plan.creates.length) {
+        created = state.adoptLinkIdentities({
+          renames: plan.renames.map((r) => ({ cid: r.cid, name: r.name })),
+          creates: plan.creates.map((c) => ({ name: c.name })),
+        }).created;
+      }
+      const match = { ...current.match };
+      for (const b of plan.bindings) match[String(b.gameId)] = b.cid;
+      plan.creates.forEach((c, i) => {
+        const made = created[i];
+        if (made) match[String(c.gameId)] = made.cid;
+      });
+      if (JSON.stringify(match) !== JSON.stringify(current.match)) {
+        current = { ...current, match };
+        saveLinkDevice(current);
+      }
+      state = useAppStore.getState();
+    } else {
+      snapshotUnmatched = 0;
     }
-    const match = { ...current.match };
-    for (const b of plan.bindings) match[String(b.gameId)] = b.cid;
-    plan.creates.forEach((c, i) => {
-      const made = created[i];
-      if (made) match[String(c.gameId)] = made.cid;
-    });
-    if (JSON.stringify(match) !== JSON.stringify(current.match)) {
-      current = { ...current, match };
-      saveLinkDevice(current);
-    }
-    state = useAppStore.getState();
   }
 
   const result = applyLinkRows({
@@ -58,7 +65,15 @@ function onMessage(message: LinkMessage): void {
   });
   if (result.writes.length) state.applyLinkWrites(result.writes);
   saveLinkDevice(result.device);
-  setLinkStatus({ lastFrameAt: message.lastFrameAt });
+  const rowUnmatched = new Set(
+    result.unresolved
+      .filter((u) => IDENTITY_UNRESOLVED.has(u.reason) && u.gameId !== undefined)
+      .map((u) => u.gameId)
+  ).size;
+  setLinkStatus({
+    lastFrameAt: message.lastFrameAt,
+    unmatchedCount: Math.max(snapshotUnmatched, rowUnmatched),
+  });
 
   const oldGuards = result.guarded.filter(
     (g) => Date.now() / 1000 - g.tapAt > GUARD_LOG_AFTER_SECONDS
@@ -79,15 +94,19 @@ function onMessage(message: LinkMessage): void {
 }
 
 function onPhase(phase: LinkPhase): void {
-  if (phase === "off")
+  if (phase === "off" || phase === "error") {
+    snapshotUnmatched = 0;
     setLinkStatus({
       phase,
       permission: null,
       capturePaused: false,
       trust: null,
       trustReason: null,
+      unmatchedCount: 0,
     });
-  else setLinkStatus({ phase, permission: null });
+  } else {
+    setLinkStatus({ phase, permission: null });
+  }
 }
 
 function onPermission(permission: BlockedPermission): void {

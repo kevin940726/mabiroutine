@@ -77,11 +77,12 @@ function ownerFor(
 ): { cid: string } | { reason: LinkUnresolved["reason"] } {
   const gid = String(row.character.gameId);
   const saved = device.match[gid];
-  if (saved) {
-    return characters.some((c) => c.id === saved) ? { cid: saved } : { reason: "stale-match" };
+  if (saved && characters.some((c) => c.id === saved)) {
+    return { cid: saved };
   }
   const hits = characters.filter((c) => c.name.trim() === row.character.name.trim());
   if (hits.length === 1) return { cid: hits[0].id };
+  if (saved) return { reason: "stale-match" };
   return { reason: hits.length === 0 ? "no-character" : "ambiguous-character" };
 }
 

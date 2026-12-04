@@ -76,6 +76,8 @@ function linkRow(
     return { label: "資料未同步", tone: "text-destructive", retry: false };
   if (status.trust === "degraded")
     return { label: "部分未同步", tone: WARN_TONE, retry: false };
+  if (status.unmatchedCount > 0)
+    return { label: `${status.unmatchedCount} 隻角色未對應`, tone: WARN_TONE, retry: false };
   if (status.lastFrameAt === null) return { label: "已連線", tone: OK_TONE, retry: false };
   const age = Math.max(0, now / 1000 - status.lastFrameAt);
   return age > 30
@@ -147,7 +149,9 @@ export function AppMenu({
   const installable = install.status === "prompt" || install.status === "ios" || install.status === "samsung";
   const readyAt = getUpdateReadyAt();
   const updateDot = updateReady && !updateDotSeen && readyAt !== null && now - readyAt < UPDATE_DOT_MS;
-  const dot = updateDot || dotFor(whatsNew.releases, taipeiDate(now), whatsNew.nudged);
+  const linkDot =
+    linkOn && (link.phase === "permission" || link.trust === "quarantined" || link.unmatchedCount > 0);
+  const dot = updateDot || linkDot || dotFor(whatsNew.releases, taipeiDate(now), whatsNew.nudged);
   return (
     <>
       {/* Not modal, like the character switcher: Radix's scroll lock would shift

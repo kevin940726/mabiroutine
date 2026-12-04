@@ -681,4 +681,59 @@ if (deal) {
   assert(seen === "prompt", "a stalled socket reports the local network permission");
 }
 
+{
+  const healed = applyLinkRows(
+    base({
+      device: { ...emptyLinkDevice(), match: { "1001": "deleted-cid" } },
+      rows: [{ ...rows.daily, character: { gameId: 1001, name: "角色A" } }],
+    })
+  );
+  assert(
+    healed.writes.length === 1 &&
+      healed.writes[0].charId === "c1" &&
+      healed.device.match["1001"] === "c1",
+    "a stale match self-heals when one local character matches by exact name"
+  );
+
+  const stillStale = applyLinkRows(
+    base({
+      device: { ...emptyLinkDevice(), match: { "9999": "deleted-cid" } },
+      rows: [{ ...rows.daily, character: { gameId: 9999, name: "不存在的角色" } }],
+    })
+  );
+  assert(
+    stillStale.writes.length === 0 && stillStale.unresolved[0]?.reason === "stale-match",
+    "a stale match without a unique exact name stays unresolved as stale-match"
+  );
+}
+
+{
+  const opened: string[] = [];
+  class ReconnectSocket {
+    onopen: (() => void) | null = null;
+    onmessage: ((e: { data: string }) => void) | null = null;
+    onerror: (() => void) | null = null;
+    onclose: (() => void) | null = null;
+    close(): void {}
+    send(): void {}
+    constructor(public url: string) {
+      opened.push(url);
+    }
+  }
+  const scope = globalThis as unknown as Record<string, unknown>;
+  scope.window = {
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {},
+  };
+  scope.WebSocket = ReconnectSocket;
+  const client = new LinkClient("", { onMessage: () => {}, onPhase: () => {} });
+  client.start();
+  client.stop();
+  client.start();
+  client.stop();
+  assert(opened.length === 2, "calling start() after stop() resets stopped and reconnects");
+}
+
 console.log("check-link: all assertions passed");

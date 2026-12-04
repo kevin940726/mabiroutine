@@ -4,6 +4,9 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+### Fixes
+- Link now reconnects cleanly after switching Instant Link off and back on, self-heals a mismatched character ID when a unique exact character name exists, and surfaces unmatched game characters in the menu.
+
 ## 2026-12-04 — A fourth purple hole
 
 ### Fixes
