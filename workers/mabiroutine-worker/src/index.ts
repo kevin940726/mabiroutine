@@ -51,9 +51,18 @@ import {
   type PurpleHistoryEntry,
 } from "../../../src/lib/purpleHole";
 
+type AnalyticsEnginePoint = {
+  blobs?: string[];
+  doubles?: number[];
+  indexes?: string[];
+};
+
 type Env = {
   PURPLE: KVNamespace;
   LINK: R2Bucket;
+  TELEMETRY?: {
+    writeDataPoint(event?: AnalyticsEnginePoint): void;
+  };
   VAPID_JWK?: string;
   VAPID_SUBJECT?: string;
   TURSO_DB_URL?: string;
@@ -2086,7 +2095,140 @@ const LINK_SEED = /^\/link\/seed\/([0-9a-f]{64}\.zip)$/;
 // `/link/beta.zip` and `/link/stable.zip` are replaced in the bucket on publish.
 const LINK_TAG = /^\/link\/([a-z][a-z0-9-]{0,31})\.zip$/;
 
-async function handleLink(env: Env, url: URL, head = false): Promise<Response> {
+const TELEMETRY_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+const TELEMETRY_MAX_BYTES = 4096;
+const TELEMETRY_EVENTS = new Set(["session", "overlay_summary", "heartbeat"]);
+const TELEMETRY_KEYS = new Set([
+  "app",
+  "v",
+  "ev",
+  "mode",
+  "linkOn",
+  "linkConn",
+  "sync",
+  "pwa",
+  "chars",
+  "theme",
+  "os",
+  "cap",
+  "rev",
+  "ocrHit",
+  "iconHit",
+  "unknown",
+  "mystery",
+  "fsSkip",
+  "capErr",
+]);
+
+function recordTelemetryPoint(env: Env, point: AnalyticsEnginePoint): void {
+  try {
+    env.TELEMETRY?.writeDataPoint(point);
+  } catch {
+    // Telemetry is best-effort and must never fail a worker route.
+  }
+}
+
+function recordLinkHit(env: Env, url: URL, req?: Request): void {
+  const rev = (url.searchParams.get("rev") ?? "").slice(0, 24);
+  const country = (req?.headers.get("cf-ipcountry") ?? "").slice(0, 8);
+  recordTelemetryPoint(env, {
+    blobs: ["link_dl", url.pathname.slice(0, 64), rev, country],
+    doubles: [1],
+    indexes: ["link_dl"],
+  });
+}
+
+async function handleTelemetry(req: Request, env: Env): Promise<Response> {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: TELEMETRY_CORS_HEADERS });
+  }
+  const cl = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(cl) && cl > TELEMETRY_MAX_BYTES) {
+    return new Response("payload too large\n", { status: 413, headers: TELEMETRY_CORS_HEADERS });
+  }
+  let buf: ArrayBuffer;
+  try {
+    buf = await req.arrayBuffer();
+  } catch {
+    return new Response("bad body\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  if (buf.byteLength === 0) {
+    return new Response("empty body\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  if (buf.byteLength > TELEMETRY_MAX_BYTES) {
+    return new Response("payload too large\n", { status: 413, headers: TELEMETRY_CORS_HEADERS });
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(new TextDecoder().decode(buf));
+  } catch {
+    return new Response("invalid json\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return new Response("invalid payload\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  const data = raw as Record<string, unknown>;
+  for (const [key, val] of Object.entries(data)) {
+    if (!TELEMETRY_KEYS.has(key)) {
+      return new Response("unexpected key\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+    }
+    if (typeof val === "string") {
+      if (val.length > 32) {
+        return new Response("string too long\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+      }
+    } else if (typeof val === "number") {
+      if (!Number.isFinite(val) || val < 0) {
+        return new Response("invalid number\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+      }
+    } else if (typeof val !== "boolean") {
+      return new Response("invalid value\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+    }
+  }
+  if (data.app !== "web" && data.app !== "link") {
+    return new Response("invalid app\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  if (typeof data.v !== "string" || data.v.length === 0) {
+    return new Response("invalid version\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  if (typeof data.ev !== "string" || !TELEMETRY_EVENTS.has(data.ev)) {
+    return new Response("invalid event\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+  }
+  const n = (v: unknown): number => (typeof v === "number" ? v : v === true ? 1 : 0);
+  const s = (v: unknown): string => (typeof v === "string" ? v : "");
+  recordTelemetryPoint(env, {
+    blobs: [
+      data.app,
+      data.ev,
+      data.v,
+      s(data.mode) || s(data.os),
+      s(data.cap) || s(data.theme),
+      s(data.rev),
+    ],
+    doubles: [
+      1,
+      n(data.ocrHit),
+      n(data.iconHit),
+      n(data.unknown),
+      n(data.mystery),
+      n(data.fsSkip),
+      n(data.capErr),
+      n(data.chars),
+      n(data.linkOn),
+      n(data.linkConn),
+      n(data.sync),
+      n(data.pwa),
+    ],
+    indexes: [`${data.app}:${data.ev}`],
+  });
+  return new Response(null, { status: 204, headers: TELEMETRY_CORS_HEADERS });
+}
+
+async function handleLink(env: Env, url: URL, head = false, req?: Request): Promise<Response> {
   if (!env.LINK) {
     return new Response("link bucket is not bound\n", { status: 503 });
   }
@@ -2094,6 +2236,7 @@ async function handleLink(env: Env, url: URL, head = false): Promise<Response> {
     if (url.pathname === "/link/manifest.json") {
       const object = head ? await env.LINK.head(LINK_MANIFEST) : await env.LINK.get(LINK_MANIFEST);
       if (!object) return new Response("not found\n", { status: 404 });
+      recordLinkHit(env, url, req);
       return new Response(head ? null : (object as R2ObjectBody).body, {
         headers: {
           "Content-Type": "application/json; charset=utf-8",
@@ -2112,6 +2255,7 @@ async function handleLink(env: Env, url: URL, head = false): Promise<Response> {
       : `seed/${tag![1]}.zip`;
     const object = head ? await env.LINK.head(key) : await env.LINK.get(key);
     if (!object) return new Response("not found\n", { status: 404 });
+    recordLinkHit(env, url, req);
     return new Response(head ? null : (object as R2ObjectBody).body, {
       headers: {
         "Content-Type": "application/zip",
@@ -2149,14 +2293,17 @@ export default {
       return Response.json(await readSchedule(_env), { headers: SCHEDULE_HEADERS });
     }
     if ((req.method === "GET" || req.method === "HEAD") && url.pathname.startsWith("/link/")) {
-      return handleLink(_env, url, req.method === "HEAD");
+      return handleLink(_env, url, req.method === "HEAD", req);
+    }
+    if ((req.method === "POST" || req.method === "OPTIONS") && url.pathname === "/telemetry") {
+      return handleTelemetry(req, _env);
     }
     // Belt-and-braces with the page's noindex meta: this robots.txt only
     // governs the worker host itself (the app serves its own), and the
     // bearer secret remains the real gate either way.
     if (req.method === "GET" && url.pathname === "/robots.txt") {
       return new Response(
-        "User-agent: *\nDisallow: /admin\nDisallow: /admin/api/\nDisallow: /link\n",
+        "User-agent: *\nDisallow: /admin\nDisallow: /admin/api/\nDisallow: /link\nDisallow: /telemetry\n",
         {
           headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
         }

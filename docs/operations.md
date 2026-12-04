@@ -645,3 +645,12 @@ A 200 means Discord accepted it and the channel shows the message; 401 means the
 secret differs; 503 means a secret is unset. Either webhook secret is accepted
 (the command above signs with the account one). `pnpm test:worker` covers the
 same contract offline, including the rejections.
+
+## 12. Anonymous telemetry & cohort insights (`TELEMETRY` Analytics Engine + Turso)
+
+Usage insights run entirely within the free tier without adding Vercel Edge Requests or KV writes:
+
+- **Worker ingestion (`POST /telemetry`, `mabiroutine_telemetry` dataset):** Accepts strictly validated, <= 4 KB anonymous JSON summaries (`app: "web" | "link"`, version, boolean/integer feature flags, and overlay OCR/icon counter totals — zero character names, account IDs, or tokens). Returns `204` with CORS.
+- **Web beacon ([src/lib/telemetry.ts](file:///C:/Users/User/work/mabiroutine/src/lib/telemetry.ts)):** Sends via `navigator.sendBeacon` on `visibilitychange === "hidden"`, throttled to once every 6 hours, opt-out via `localStorage["mabiroutine:telemetry"] = "off"`.
+- **Desktop Link & passive `/link/*` counters:** Link batches overlay `metrics.json` counters every 6 hours and on shutdown (toggleable in the tray via `匿名使用統計`), and public `/link/manifest.json?rev=<n>` checks passively record a WAE data point.
+- **Read-only reporting CLI:** `CF_ACCOUNT_ID=... CF_API_TOKEN=... node scripts/telemetry-report.mjs [days]` queries WAE SQL; `TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... node scripts/db-insights.mjs` runs `SELECT`-only recency/cohort queries against Turso.

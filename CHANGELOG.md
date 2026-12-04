@@ -4,8 +4,13 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-12-04 — Link reconnect and character matching
+
 ### Fixes
 - Link now reconnects cleanly after switching Instant Link off and back on, self-heals a mismatched character ID when a unique exact character name exists, and surfaces unmatched game characters in the menu.
+
+### Chores
+- Added free-tier Workers Analytics Engine telemetry (`POST /telemetry`, passive `/link/*` metrics, 6h throttled web `sendBeacon`) and read-only reporting scripts (`scripts/telemetry-report.mjs`, `scripts/db-insights.mjs`), plus updated `docs/link.md` and `docs/operations.md`.
 
 ## 2026-12-04 — A fourth purple hole
 

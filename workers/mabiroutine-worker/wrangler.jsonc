@@ -15,5 +15,8 @@
   // Private distribution for the MabiRoutine Link beta: the seed and the two
   // packs are link-only, never a public release asset. The worker is the only
   // door; see docs/operations.md.
-  "r2_buckets": [{ "binding": "LINK", "bucket_name": "mabiroutine-link" }]
+  "r2_buckets": [{ "binding": "LINK", "bucket_name": "mabiroutine-link" }],
+  "analytics_engine_datasets": [
+    { "binding": "TELEMETRY", "dataset": "mabiroutine_telemetry" }
+  ]
 }

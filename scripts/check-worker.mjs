@@ -206,7 +206,96 @@ check(
   "an unbound bucket answers 503 instead of an empty manifest"
 );
 const robots = await link("/robots.txt");
-check((await robots.text()).includes("Disallow: /link"), "robots.txt keeps /link out of crawlers");
+const robotsText = await robots.text();
+check(
+  robotsText.includes("Disallow: /link") && robotsText.includes("Disallow: /telemetry"),
+  "robots.txt keeps /link and /telemetry out of crawlers"
+);
+
+// ---- /telemetry + passive /link/* WAE writes --------------------------------
+const waePoints = [];
+const telemetryEnv = {
+  LINK: linkEnv.LINK,
+  TELEMETRY: { writeDataPoint: (pt) => waePoints.push(pt) },
+};
+const linkWithTelemetry = await mod.default.fetch(
+  new Request("https://worker.test/link/manifest.json?rev=42"),
+  telemetryEnv
+);
+check(
+  linkWithTelemetry.status === 200 &&
+    waePoints.some((p) => p.blobs?.[0] === "link_dl" && p.blobs?.[2] === "42"),
+  "a /link/manifest.json check with ?rev= passively records a WAE data point"
+);
+const telOptions = await mod.default.fetch(
+  new Request("https://worker.test/telemetry", { method: "OPTIONS" }),
+  telemetryEnv
+);
+check(
+  telOptions.status === 204 && telOptions.headers.get("Access-Control-Allow-Origin") === "*",
+  "OPTIONS /telemetry answers 204 with CORS"
+);
+const telWeb = await mod.default.fetch(
+  new Request("https://worker.test/telemetry", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      app: "web",
+      v: "web",
+      ev: "session",
+      linkOn: true,
+      linkConn: true,
+      sync: false,
+      pwa: true,
+      chars: 4,
+      theme: "dark",
+    }),
+  }),
+  telemetryEnv
+);
+const telLink = await mod.default.fetch(
+  new Request("https://worker.test/telemetry", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      app: "link",
+      v: "0.2.0",
+      ev: "overlay_summary",
+      os: "win11",
+      cap: "npcap",
+      rev: "12",
+      ocrHit: 20,
+      iconHit: 3,
+      unknown: 1,
+      mystery: 0,
+      fsSkip: 2,
+      capErr: 0,
+    }),
+  }),
+  telemetryEnv
+);
+const telTooBig = await mod.default.fetch(
+  new Request("https://worker.test/telemetry", {
+    method: "POST",
+    body: "x".repeat(4100),
+  }),
+  telemetryEnv
+);
+const telBadKey = await mod.default.fetch(
+  new Request("https://worker.test/telemetry", {
+    method: "POST",
+    body: JSON.stringify({ app: "web", v: "web", ev: "session", charName: "secret" }),
+  }),
+  telemetryEnv
+);
+check(
+  telWeb.status === 204 &&
+    telLink.status === 204 &&
+    telTooBig.status === 413 &&
+    telBadKey.status === 400 &&
+    waePoints.length === 3,
+  "POST /telemetry accepts valid web/link summaries (204), rejects >4KB (413) and unexpected keys (400)"
+);
 
 const secret = "whsec_gate_secret";
 const alertsSecret = "whsec_gate_alerts";

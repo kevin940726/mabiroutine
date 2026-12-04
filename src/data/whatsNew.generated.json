@@ -1,5 +1,11 @@
 [
   {
+    "release": "2026-12-04 — Link reconnect and character matching",
+    "date": "2026-12-04",
+    "kind": "fix",
+    "text": "即時連結關閉後再開啟現在可正常重新連線，名稱完全相同的角色會自動重新對應，選單也會顯示尚未對應的角色數量。"
+  },
+  {
     "release": "2026-12-04 — A fourth purple hole",
     "date": "2026-12-04",
     "kind": "fix",

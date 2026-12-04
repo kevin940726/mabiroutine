@@ -19,6 +19,9 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { SyncImport } from "@/sync/SyncImport";
 import { LinkFeed } from "@/link/LinkFeed";
 import { useLinkEnabled } from "@/lib/link/flag";
+import { useLinkStatus } from "@/link/status";
+import { maybeSendSessionTelemetry } from "@/lib/telemetry";
+import { useSyncStatus } from "@/sync/status";
 import { AppMenu } from "@/components/AppMenu";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -114,6 +117,33 @@ export default function App() {
   const isMobile = useIsMobile();
   const theme = useTheme();
   const sync = useSyncEngine(hasHydrated);
+  const linkStatus = useLinkStatus();
+  const syncStatus = useSyncStatus();
+  const telemetryRef = useRef({
+    linkOn: false,
+    linkConn: false,
+    sync: false,
+    chars: 0,
+    theme: "system",
+  });
+  telemetryRef.current = {
+    linkOn,
+    linkConn: linkStatus.phase === "connected" || linkStatus.phase === "polling",
+    sync: Boolean(syncStatus.linked),
+    chars: chars.length,
+    theme: theme.mode,
+  };
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        maybeSendSessionTelemetry(telemetryRef.current);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [hasHydrated]);
 
   // Boot splash (index.html inline): covered the white gap while the JS
   // bundle downloaded/parsed. Fade out on first commit — the fade masks any
