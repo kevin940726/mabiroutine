@@ -1,5 +1,11 @@
 # 更新記錄
 
+## 2026-12-19 — Weekend abyss counter
+<!-- release: 2026-12-19 — Weekend abyss counter -->
+
+### 修正
+- 「週末就上深淵！」現在以 1/3 計數顯示深淵通關進度，即時連結也會隨著每次通關更新。
+
 ## 2026-12-04 — 即時連結重連與角色對應修正
 <!-- release: 2026-12-04 — Link reconnect and character matching -->
 

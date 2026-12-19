@@ -4,6 +4,11 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-12-19 — Weekend abyss counter
+
+### Fixes
+- 「週末就上深淵！」 now tracks 1/3 progress instead of a single check, and Link updates the count as each 深淵 clear lands.
+
 ## 2026-12-04 — Reset rollover fix
 <!-- whats-new: none -->
 

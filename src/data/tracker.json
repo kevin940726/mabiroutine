@@ -206,7 +206,8 @@
     "desc": "週六 06:00 至週一 06:00 限定。通關深淵 3 次即完成。",
     "section": "weekly",
     "kind": "weekly",
-    "type": "check",
+    "type": "counter",
+    "max": 3,
     "source": "builtin",
     "weekendOnly": true,
     "order": 141

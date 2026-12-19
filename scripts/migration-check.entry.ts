@@ -11,7 +11,7 @@ const mem = new Map<string, string>();
 
 import trackerJson from "@/data/tracker.json";
 import { DEFAULT_PINS } from "@/data/defaultPins";
-import { getTaipeiWeekKey, currentDailyBucket } from "@/lib/reset";
+import { getTaipeiWeekKey, currentDailyBucket, currentWeekendBucket } from "@/lib/reset";
 import { barterTaskForPin, loadShopNpcs, shopDeals } from "@/lib/shops";
 import { taskKind } from "@/lib/cycle";
 const { migratePersisted, coerceCounterBooleans } = await import("@/store/useAppStore");
@@ -839,6 +839,34 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
   assert(
     customs.length === 1 && !("weekendOnly" in customs[0]),
     "Y: weekendOnly is stripped from a custom row"
+  );
+}
+
+// Y2: same-version check -> counter flip for the weekend abyss row (2026-12-19):
+// an old save at v26 carrying the check's `true` under this weekend's bucket is
+// coerced to 1 by `coerceCounterBooleans` (no version bump); `false` is dropped.
+{
+  const weekendNow = currentWeekendBucket(new Date());
+  const out = migratePersisted(
+    {
+      version: 26,
+      characters: [
+        { id: "c1", name: "A", taskValues: { "weekend-abyss": true }, hiddenTaskIds: [] },
+        { id: "c2", name: "B", taskValues: { "weekend-abyss": false }, hiddenTaskIds: [] },
+      ],
+      activeCharId: "c1",
+      taskBuckets: { "weekend-abyss": weekendNow },
+    },
+    26
+  ) as AnyRec;
+  const [c1, c2] = out.characters as AnyRec[];
+  assert(
+    (c1.taskValues as AnyRec)["weekend-abyss"] === 1,
+    "Y2: a stored weekend-abyss check becomes 1/3"
+  );
+  assert(
+    !("weekend-abyss" in (c2.taskValues as AnyRec)),
+    "Y2: an unchecked false is dropped, not read as a count"
   );
 }
 

@@ -234,9 +234,20 @@ assert(blackHoleDec(0, 0) === null, "a −1 correction at zero is a no-op");
 
 // 6. the two weekend rows the docs and the Link producer name. The flag IS the
 //    feature (render window + bucket), so a data edit that drops it must fail
-//    here instead of silently turning the window off.
+//    here instead of silently turning the window off. The abyss quest is a
+//    0..3 counter (`8879017`, one clear = 1/3); the raid quest stays a check.
 for (const id of ["weekend-abyss", "weekend-raid"]) {
   assert(byId.get(id)?.weekendOnly === true, `${id}: carries weekendOnly`);
 }
+const weekendAbyss = byId.get("weekend-abyss");
+const weekendRaid = byId.get("weekend-raid");
+assert(
+  weekendAbyss?.type === "counter" && weekendAbyss?.max === 3,
+  "weekend-abyss is a 0..3 counter"
+);
+assert(
+  weekendRaid?.type === "check" && weekendRaid?.max === undefined,
+  "weekend-raid stays a check"
+);
 
 console.log("\ntracker.json gate passed.");

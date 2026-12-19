@@ -289,6 +289,52 @@ assert(
   "a newer barrier observation applies"
 );
 
+const weekendAbyssAt = Date.parse("2026-11-14T12:00:00+08:00") / 1000;
+const weekendAbyss = applyLinkRows(
+  base({
+    rows: [
+      {
+        task: "weekend-abyss",
+        character: { gameId: 1001, name: "角色A" },
+        value: 1,
+        kind: "count",
+        at: weekendAbyssAt,
+        op: 170995,
+        confidence: "proven",
+        changed: true,
+      },
+    ],
+  })
+);
+assert(
+  weekendAbyss.writes.length === 1 &&
+    weekendAbyss.writes[0].taskId === "weekend-abyss" &&
+    weekendAbyss.writes[0].value === 1 &&
+    weekendAbyss.writes[0].bucket ===
+      currentWeekendBucket(new Date(weekendAbyssAt * 1000)),
+  "weekend-abyss applies a 1/3 count in the weekend bucket"
+);
+const weekendAbyssClamped = applyLinkRows(
+  base({
+    rows: [
+      {
+        task: "weekend-abyss",
+        character: { gameId: 1001, name: "角色A" },
+        value: 9,
+        kind: "count",
+        at: weekendAbyssAt,
+        op: 170995,
+        confidence: "proven",
+        changed: true,
+      },
+    ],
+  })
+);
+assert(
+  weekendAbyssClamped.writes[0]?.value === 3,
+  "weekend-abyss clamps a count to max 3"
+);
+
 const memory = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,

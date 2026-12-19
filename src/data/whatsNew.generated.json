@@ -1,5 +1,11 @@
 [
   {
+    "release": "2026-12-19 — Weekend abyss counter",
+    "date": "2026-12-19",
+    "kind": "fix",
+    "text": "「週末就上深淵！」現在以 1/3 計數顯示深淵通關進度，即時連結也會隨著每次通關更新。"
+  },
+  {
     "release": "2026-12-04 — Link reconnect and character matching",
     "date": "2026-12-04",
     "kind": "fix",
