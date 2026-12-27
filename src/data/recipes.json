@@ -1318,6 +1318,77 @@
    }
   ]
  },
+ "新月佩劍": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "武器製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "鋼錠",
+      "qty": 2
+     },
+     {
+      "name": "皮革+",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
+ "鎖甲靴": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "防具製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "鋼錠",
+      "qty": 2
+     },
+     {
+      "name": "皮革+",
+      "qty": 1
+     }
+    ]
+   }
+  ]
+ },
+ "魔法榴彈部件": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "多用途製作台",
+    "level": "3",
+    "outQty": 5,
+    "components": [
+     {
+      "name": "分解的裝備零件",
+      "qty": 50
+     },
+     {
+      "name": "魔力藥草",
+      "qty": 10
+     },
+     {
+      "name": "峽谷的魔力石",
+      "qty": 1
+     },
+     {
+      "name": "鍊金術碎屑",
+      "qty": 50
+     }
+    ]
+   }
+  ]
+ },
  "薰衣草花": {
   "verified": "tw",
   "routes": [

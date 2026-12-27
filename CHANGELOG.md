@@ -4,6 +4,12 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+### Fixes
+- The quest boards in 堤爾克那, 杜巴頓 and 庫漢 now list the crafting scrolls Season 1 added, with their materials.
+
+### Chores
+- The three scroll targets (魔法榴彈部件, 新月佩劍, 鎖甲靴) join the recipe data and item art. Source: the 2026-12-16 TW client decode; board scrolls with no TW name stay out as unreleased.
+
 ## 2026-12-19 — Weekend abyss counter
 
 ### Fixes

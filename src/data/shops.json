@@ -865,6 +865,17 @@
                 "times": 3,
                 "period": "weekly"
               }
+            },
+            {
+              "name": "製作卷軸：魔法榴彈部件",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
             }
           ]
         }
@@ -2681,6 +2692,17 @@
             },
             {
               "name": "採集卷軸：洋蔥",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 480
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：新月佩劍",
               "icon": "任務卷軸",
               "cost": {
                 "amount": 480
@@ -4820,6 +4842,17 @@
             },
             {
               "name": "採集卷軸：貝類",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 900
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：鎖甲靴",
               "icon": "任務卷軸",
               "cost": {
                 "amount": 900
