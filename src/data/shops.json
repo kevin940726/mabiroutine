@@ -867,6 +867,17 @@
               }
             },
             {
+              "name": "製作卷軸：專業營火套組",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
               "name": "製作卷軸：魔法榴彈部件",
               "icon": "任務卷軸",
               "cost": {
@@ -2711,6 +2722,28 @@
                 "times": 3,
                 "period": "weekly"
               }
+            },
+            {
+              "name": "製作卷軸：重型弩",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 480
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：蓮華治癒魔杖",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 480
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
             }
           ]
         }
@@ -4237,6 +4270,17 @@
               }
             },
             {
+              "name": "料理卷軸：美乃滋炒肉",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
               "name": "採集卷軸：稻米",
               "icon": "任務卷軸",
               "cost": {
@@ -4249,6 +4293,17 @@
             },
             {
               "name": "採集卷軸：南瓜",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 1000
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：鱗甲靴S",
               "icon": "任務卷軸",
               "cost": {
                 "amount": 1000
@@ -4853,6 +4908,28 @@
             },
             {
               "name": "製作卷軸：鎖甲靴",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 900
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：厚皮甲靴",
+              "icon": "任務卷軸",
+              "cost": {
+                "amount": 900
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "製作卷軸：厚布戰鬥服鞋子",
               "icon": "任務卷軸",
               "cost": {
                 "amount": 900

@@ -11,7 +11,7 @@ import recipesJson from "@/data/recipes.json";
 import shopsJson from "@/data/shops.json";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { craftTree, parseItemQty, twinTradeLeg } from "@/lib/materials";
+import { assumedPlan, craftTree, parseItemQty, twinTradeLeg } from "@/lib/materials";
 import { TOWN_ORDER } from "@/lib/towns";
 import { barterRowName, dealToBarterTask, loadShopNpcs, shopDeals, shopPinId, shopRowSearchText } from "@/lib/shops";
 
@@ -186,6 +186,15 @@ for (const t of townList) {
     }
   }
 }
+// A monster drop is uncapped, so it outranks a daily-capped barter as the
+// assumed source: 鍊金術碎屑 ×50 through 愛麗沙's 每日 1 次 trade read as 雞蛋×500.
+{
+  const totals = assumedPlan("魔法榴彈部件").totals;
+  if (!totals.some((x) => x.name === "鍊金術碎屑" && x.qty === 50) || totals.some((x) => x.name === "雞蛋")) {
+    fail(`魔法榴彈部件 must total 鍊金術碎屑×50 from the drop, got ${JSON.stringify(totals)}`);
+  }
+}
+
 // Craft-tree search probes: a barter row is findable by the make tree behind
 // its cost. 泡水的米 is not a cost anywhere, but 歐絲拉's 鐵錠 costs 咖哩飯,
 // whose chain reaches it. A barter-only item stays empty: a trade leg is one

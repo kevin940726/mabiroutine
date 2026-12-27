@@ -108,8 +108,8 @@ all use `任務卷軸`), the barter legs add the give/get names the loader compo
 cost and yield, and the breakdown adds every recipe result and component, with the
 ` ×N` suffix stripped as `parseItemQty` does. The coverage gate in `test:icons`
 applies the same rule (`item.icon ?? item.name`, `CURRENCY_ART[currency]` for the
-four art currencies, recipe keys and components) and reports 342 distinct art names
-today; the directory's 351 files also hold spare art and overrides, so the two
+four art currencies, recipe keys and components) and reports 347 distinct art names
+today; the directory's 356 files also hold spare art and overrides, so the two
 counts are not the same set.
 
 One lookup is not an item name at all: `public/items/金幣.webp` is the

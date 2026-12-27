@@ -4,11 +4,14 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-12-27 — Season 1 quest board scrolls
+
 ### Fixes
-- The quest boards in 堤爾克那, 杜巴頓 and 庫漢 now list the crafting scrolls Season 1 added, with their materials.
+- Quest boards now list every scroll Season 1 added, with their materials.
 
 ### Chores
-- The three scroll targets (魔法榴彈部件, 新月佩劍, 鎖甲靴) join the recipe data and item art. Source: the 2026-12-16 TW client decode; board scrolls with no TW name stay out as unreleased.
+- Ten board scrolls join `shops.json` and their eight missing targets join the recipe data and item art, so all 39 rows the client sells are listed. Source: the TW client decode of the 2026-12-23 patch. A blank name in that decode's shop export is a failed key lookup, not an unreleased row.
+- Material cards rank an uncapped monster drop above a daily-capped barter, so 魔法榴彈部件 totals 鍊金術碎屑×50 instead of 雞蛋×500. No other item's source changes; `test:shops` pins it.
 
 ## 2026-12-19 — Weekend abyss counter
 

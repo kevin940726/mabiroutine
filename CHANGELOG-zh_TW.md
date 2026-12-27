@@ -1,5 +1,11 @@
 # 更新記錄
 
+## 2026-12-27 — 任務佈告欄補齊 S1 卷軸
+<!-- release: 2026-12-27 — Season 1 quest board scrolls -->
+
+### 修正
+- 各城市的任務佈告欄補齊 S1 新增的卷軸，也能查看目標所需的材料。
+
 ## 2026-12-19 — Weekend abyss counter
 <!-- release: 2026-12-19 — Weekend abyss counter -->
 

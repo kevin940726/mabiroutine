@@ -1389,6 +1389,111 @@
    }
   ]
  },
+ "重型弩": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "武器製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "木材+",
+      "qty": 2
+     },
+     {
+      "name": "鋼錠",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
+ "蓮華治癒魔杖": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "武器製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "木材+",
+      "qty": 2
+     },
+     {
+      "name": "鋼錠",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
+ "厚皮甲靴": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "防具製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "皮革+",
+      "qty": 2
+     },
+     {
+      "name": "鋼錠",
+      "qty": 1
+     }
+    ]
+   }
+  ]
+ },
+ "厚布戰鬥服鞋子": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "防具製作台",
+    "level": "1",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "布料+",
+      "qty": 2
+     },
+     {
+      "name": "鋼錠",
+      "qty": 1
+     }
+    ]
+   }
+  ]
+ },
+ "鱗甲靴S": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "make",
+    "station": "防具製作台",
+    "level": "2",
+    "outQty": 1,
+    "components": [
+     {
+      "name": "合金鋼錠",
+      "qty": 3
+     },
+     {
+      "name": "皮革+",
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ },
  "薰衣草花": {
   "verified": "tw",
   "routes": [
