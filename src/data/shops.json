@@ -162,6 +162,63 @@
               },
               "id": "tir-di1",
               "priority": "extra"
+            },
+            {
+              "name": "卓越恢復藥水",
+              "cost": {
+                "amount": 3000
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "安格妮絲::艾明馬夏"
+            },
+            {
+              "name": "自動恢復藥水",
+              "cost": {
+                "amount": 150
+              },
+              "limit": {
+                "times": 20
+              }
+            },
+            {
+              "name": "高級恢復藥水",
+              "cost": {
+                "amount": 100
+              },
+              "limit": {
+                "times": 30
+              }
+            },
+            {
+              "name": "高級自動恢復藥水",
+              "cost": {
+                "amount": 350
+              },
+              "limit": {
+                "times": 20
+              }
+            },
+            {
+              "name": "最高級恢復藥水",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 30
+              }
+            },
+            {
+              "name": "最高級自動恢復藥水",
+              "cost": {
+                "amount": 1350
+              },
+              "limit": {
+                "times": 20
+              }
             }
           ]
         },
@@ -186,7 +243,9 @@
         },
         {
           "name": "麥爾坎",
-          "aliases": ["瑪姆斯汀"],
+          "aliases": [
+            "瑪姆斯汀"
+          ],
           "items": [
             {
               "name": "空瓶",
@@ -740,6 +799,28 @@
               "scope": "account",
               "id": "tir-l3",
               "priority": "situational"
+            },
+            {
+              "name": "攤開的羊皮紙裝飾箱",
+              "cost": {
+                "amount": 20000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "魔法研究套組裝飾箱",
+              "cost": {
+                "amount": 35000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
             }
           ]
         },
@@ -782,6 +863,344 @@
               },
               "id": "yen-蘿拉麥爾坎的鬆軟羊毛枕頭-64",
               "priority": "situational"
+            }
+          ]
+        },
+        {
+          "name": "鄧肯",
+          "items": [
+            {
+              "name": "無主的召喚結界戰利品",
+              "kind": "barter",
+              "cost": {
+                "amount": 150,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-summon-circle-reward-box-season1-a",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "無主的黑色坑洞戰利品",
+              "kind": "barter",
+              "cost": {
+                "amount": 50,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-dimension-hole-reward-box-season1-a",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "符文碎片",
+              "kind": "barter",
+              "cost": {
+                "amount": 20,
+                "currency": "魔物討伐證明"
+              },
+              "get": {
+                "amount": 10
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-rune-powder-season1",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "不死粉末",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-powder-of-immortality",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "解除詛咒藥水",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-curse-removal-powder",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "星辰印章選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 200,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-star-piece-select-box",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "強化再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 300,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-rune-enhance-catalyst",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "菁英鍊金術再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 400,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "tir-鄧肯-alchemy-catalyst-03",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "大塊肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-鄧肯-meat-heavy",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            }
+          ]
+        },
+        {
+          "name": "皮爾斯",
+          "items": [
+            {
+              "name": "聖水",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-holy-water",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "寵物飼料",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-pet-food",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤整顆馬鈴薯",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-roasted-potato",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "馬鈴薯沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-potato-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果汁",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-apple-juice",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-apple-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-roasted-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "美乃滋炒肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-mayo-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "料理材料選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "tir-皮爾斯-food-material-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "染色劑選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "tir-皮爾斯-dye-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "共鳴板",
+              "cost": {
+                "amount": 10000
+              },
+              "limit": {
+                "times": 4,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "珍妮佛::班克爾"
             }
           ]
         },
@@ -967,6 +1386,46 @@
               },
               "id": "dug-e1",
               "priority": "once"
+            },
+            {
+              "name": "圓形鋸片",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "愛心幣"
+              },
+              "id": "dug-e-facility-up-wood-01",
+              "priority": "situational"
+            },
+            {
+              "name": "藥品萃取管",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "愛心幣"
+              },
+              "id": "dug-e-facility-up-herb-01",
+              "priority": "situational"
+            },
+            {
+              "name": "藥品固定框架",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "dug-e-facility-up-herb-02",
+              "priority": "situational"
+            },
+            {
+              "name": "木工用繩線",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "dug-e-facility-up-wood-02",
+              "priority": "situational"
             }
           ]
         },
@@ -1040,6 +1499,28 @@
               },
               "id": "dug-t1",
               "priority": "once"
+            },
+            {
+              "name": "號角裝飾裝飾箱",
+              "cost": {
+                "amount": 20000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "馬雕像裝飾箱",
+              "cost": {
+                "amount": 50000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
             }
           ]
         }
@@ -1252,95 +1733,188 @@
               "priority": "situational"
             },
             {
-              "name": "瑪斯深淵的許願壺：戰士系飾品符文",
+              "name": "末日深淵的願望壺+：徽章符文",
               "kind": "barter",
               "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
+                "amount": 1500,
+                "currency": "變異的深淵化石"
               },
-              "id": "dun-st9",
+              "id": "dun-st-ancient-emblem-hell3",
               "priority": "situational"
             },
             {
-              "name": "瑪斯深淵的許願壺：魔法師系飾品符文",
+              "name": "瑪斯深淵的許願壺：武器符文",
               "kind": "barter",
               "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
+                "amount": 900,
+                "currency": "變異的深淵化石"
               },
-              "id": "dun-st10",
-              "priority": "situational"
-            },
-            {
-              "name": "瑪斯深淵的許願壺：治癒師系飾品符文",
-              "kind": "barter",
-              "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
-              },
-              "id": "dun-st11",
-              "priority": "situational"
-            },
-            {
-              "name": "瑪斯深淵的許願壺：盜賊系飾品符文",
-              "kind": "barter",
-              "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
-              },
-              "id": "dun-st12",
+              "id": "dun-st-ancient-weapon",
               "priority": "situational"
             },
             {
               "name": "末日深淵的願望壺+：武器符文",
               "kind": "barter",
               "cost": {
-                "amount": 900,
-                "currency": "赤紅深淵的化石"
+                "amount": 1500,
+                "currency": "變異的深淵化石"
               },
-              "id": "dun-st13",
+              "id": "dun-st-ancient-weapon-hell3",
+              "priority": "situational"
+            },
+            {
+              "name": "瑪斯深淵的許願壺：防具符文",
+              "kind": "barter",
+              "cost": {
+                "amount": 600,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-armor",
               "priority": "situational"
             },
             {
               "name": "末日深淵的願望壺+：防具符文",
               "kind": "barter",
               "cost": {
-                "amount": 600,
-                "currency": "赤紅深淵的化石"
+                "amount": 1000,
+                "currency": "變異的深淵化石"
               },
-              "id": "dun-st14",
+              "id": "dun-st-ancient-armor-hell3",
               "priority": "situational"
             },
             {
-              "name": "瑪斯深淵的許願壺",
+              "name": "瑪斯深淵的許願壺：飾品符文",
               "kind": "barter",
               "cost": {
-                "amount": 10,
-                "currency": "深淵的化石"
+                "amount": 600,
+                "currency": "變異的深淵化石"
               },
-              "id": "dun-st15",
+              "id": "dun-st-ancient-acc-all",
               "priority": "situational"
             },
             {
               "name": "末日深淵的願望壺+",
               "kind": "barter",
               "cost": {
-                "amount": 10,
-                "currency": "赤紅深淵的化石"
+                "amount": 17,
+                "currency": "變異的深淵化石"
               },
-              "id": "dun-st16",
+              "id": "dun-st-ancient-normal-hell3",
               "priority": "situational"
+            },
+            {
+              "name": "星辰印章選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 300,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-star-piece",
+              "priority": "once"
             },
             {
               "name": "★6 附魔卷軸：狐狸",
               "kind": "barter",
               "cost": {
-                "amount": 400,
+                "amount": 667,
+                "currency": "變異的深淵化石"
+              },
+              "icon": "任務卷軸",
+              "id": "dun-st-ancient-enchant-fox",
+              "priority": "situational"
+            },
+            {
+              "name": "失落月景禮服 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 1050,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-lich-onepiece-f",
+              "priority": "situational"
+            },
+            {
+              "name": "失落月景禮服 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 1050,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-lich-onepiece-m",
+              "priority": "situational"
+            },
+            {
+              "name": "失落月景靴 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 700,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-lich-shoes-f",
+              "priority": "situational"
+            },
+            {
+              "name": "失落月景靴 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 700,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-lich-shoes-m",
+              "priority": "situational"
+            },
+            {
+              "name": "失落月景手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 700,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-lich-gloves",
+              "priority": "situational"
+            },
+            {
+              "name": "失落月景帽",
+              "kind": "barter",
+              "cost": {
+                "amount": 1050,
+                "currency": "變異的深淵化石"
+              },
+              "id": "dun-st-ancient-lich-helmet",
+              "priority": "situational"
+            },
+            {
+              "name": "變異的深淵化石",
+              "kind": "barter",
+              "cost": {
+                "amount": 1,
+                "currency": "深淵的化石"
+              },
+              "id": "dun-st-conv-fossil",
+              "priority": "situational"
+            },
+            {
+              "name": "變異的深淵化石",
+              "kind": "barter",
+              "cost": {
+                "amount": 3,
                 "currency": "赤紅深淵的化石"
               },
-              "id": "dun-st17",
-              "priority": "situational",
-              "icon": "任務卷軸"
+              "get": {
+                "amount": 5
+              },
+              "id": "dun-st-conv-fossil-hard",
+              "priority": "situational"
+            },
+            {
+              "name": "變異的深淵化石",
+              "kind": "barter",
+              "cost": {
+                "amount": 1,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-st-conv-bari",
+              "priority": "situational"
             }
           ]
         },
@@ -1753,6 +2327,16 @@
               "scope": "account",
               "id": "dun-w20",
               "priority": "situational"
+            },
+            {
+              "name": "測量工具",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "dun-w-facility-up-deco-02",
+              "priority": "situational"
             }
           ]
         },
@@ -1879,6 +2463,76 @@
               },
               "id": "dun-s5",
               "priority": "situational"
+            },
+            {
+              "name": "基本眼鏡選擇箱",
+              "cost": {
+                "amount": 10000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "蝕影大衣 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 4,
+                "currency": "映夢的鏡子碎片"
+              },
+              "id": "dun-s-whitesucc-onepiece-f",
+              "priority": "situational"
+            },
+            {
+              "name": "蝕影大衣 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 4,
+                "currency": "映夢的鏡子碎片"
+              },
+              "id": "dun-s-whitesucc-onepiece-m",
+              "priority": "situational"
+            },
+            {
+              "name": "蝕影手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "映夢的鏡子碎片"
+              },
+              "id": "dun-s-whitesucc-gloves",
+              "priority": "situational"
+            },
+            {
+              "name": "蝕影靴子 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "映夢的鏡子碎片"
+              },
+              "id": "dun-s-whitesucc-shoes-f",
+              "priority": "situational"
+            },
+            {
+              "name": "蝕影靴子 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "映夢的鏡子碎片"
+              },
+              "id": "dun-s-whitesucc-shoes-m",
+              "priority": "situational"
+            },
+            {
+              "name": "蝕影帽",
+              "kind": "barter",
+              "cost": {
+                "amount": 4,
+                "currency": "映夢的鏡子碎片"
+              },
+              "id": "dun-s-whitesucc-helmet",
+              "priority": "situational"
             }
           ]
         },
@@ -1910,6 +2564,36 @@
               },
               "id": "yen-奈麗絲銅礦石高級生皮-7",
               "priority": "must"
+            },
+            {
+              "name": "支配的圖樣選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-nerys-abyss-pattern-box",
+              "priority": "situational"
+            },
+            {
+              "name": "上級支配的圖樣選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-nerys-abyss-pattern-box-02",
+              "priority": "situational"
             }
           ]
         },
@@ -1928,6 +2612,272 @@
               },
               "id": "yen-芙蘿拉格莉娜手工蛋糕2無-65",
               "priority": "situational"
+            },
+            {
+              "name": "聖水",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-holy-water",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "寵物飼料",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-pet-food",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤整顆馬鈴薯",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-roasted-potato",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "馬鈴薯沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-potato-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果汁",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-apple-juice",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-apple-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-roasted-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "美乃滋炒肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-mayo-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "料理材料選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dun-芙蘿拉-food-material-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "染色劑選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dun-芙蘿拉-dye-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "共鳴板",
+              "cost": {
+                "amount": 10000
+              },
+              "limit": {
+                "times": 4,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "收集畫框(郵件)裝飾箱",
+              "cost": {
+                "amount": 12000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "收集畫框(書頁)裝飾箱",
+              "cost": {
+                "amount": 15000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "畫框(經典)裝飾箱",
+              "cost": {
+                "amount": 15000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "收集畫框(配方)裝飾箱",
+              "cost": {
+                "amount": 20000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "出色食材籃(類型A)裝飾箱",
+              "cost": {
+                "amount": 53000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "出色食材籃(類型B)裝飾箱",
+              "cost": {
+                "amount": 53000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "出色食材籃(類型C)裝飾箱",
+              "cost": {
+                "amount": 53000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
             }
           ]
         },
@@ -2261,6 +3211,68 @@
               },
               "id": "dun-ma1",
               "priority": "situational"
+            },
+            {
+              "name": "卓越恢復藥水",
+              "cost": {
+                "amount": 3000
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "安格妮絲::艾明馬夏"
+            },
+            {
+              "name": "自動恢復藥水",
+              "cost": {
+                "amount": 150
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級恢復藥水",
+              "cost": {
+                "amount": 100
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級自動恢復藥水",
+              "cost": {
+                "amount": 350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級恢復藥水",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級自動恢復藥水",
+              "cost": {
+                "amount": 1350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
             }
           ]
         },
@@ -2460,7 +3472,7 @@
               "priority": "situational"
             },
             {
-              "name": "遙遠的星辰印章",
+              "name": "星辰印章選擇箱",
               "kind": "barter",
               "cost": {
                 "amount": 200,
@@ -2515,6 +3527,159 @@
               "scope": "account",
               "id": "dun-i9",
               "priority": "situational"
+            },
+            {
+              "name": "黃金錠堆",
+              "kind": "barter",
+              "cost": {
+                "amount": 1,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "get": {
+                "amount": 5
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "id": "dun-i-raid-gold",
+              "priority": "situational"
+            },
+            {
+              "name": "符文碎片",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "get": {
+                "amount": 60
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "id": "dun-i-raid-rune-powder",
+              "priority": "extra"
+            },
+            {
+              "name": "強化再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "id": "dun-i-raid-enhance-catalyst",
+              "priority": "must"
+            },
+            {
+              "name": "史詩鍊金術再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dun-i-raid-epic-alchemy-catalyst",
+              "priority": "must"
+            },
+            {
+              "name": "格里斯貝恩防具符文選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 70,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-armor-rune-box",
+              "priority": "situational"
+            },
+            {
+              "name": "格里斯貝恩徽章符文箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 50,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-emblem-rune-box",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂盔甲 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-roar-armor-f",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂盔甲 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-roar-armor-m",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-roar-gloves",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂靴",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-roar-shoes",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂繃帶",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-roar-eyepatch",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂面甲",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "dun-i-raid-roar-helmet",
+              "priority": "situational"
+            },
+            {
+              "name": "附魔卷軸選擇箱：格里斯貝恩",
+              "kind": "barter",
+              "cost": {
+                "amount": 120,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "icon": "附魔卷軸選擇箱：格里斯貝恩",
+              "id": "dun-i-raid-enchant-scroll-box",
+              "priority": "situational"
             }
           ]
         },
@@ -2522,112 +3687,162 @@
           "name": "茉莉",
           "items": [
             {
-              "name": "赤紅深淵的化石",
-              "kind": "barter",
-              "cost": {
-                "amount": 100,
-                "currency": "深淵的化石"
-              },
-              "get": {
-                "amount": 60
-              },
-              "limit": {
-                "times": 2,
-                "period": "weekly"
-              },
-              "id": "dun-m1",
-              "priority": "must"
-            },
-            {
-              "name": "瑪斯深淵的許願壺：戰士系飾品符文",
-              "kind": "barter",
-              "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
-              },
-              "id": "dun-m2",
-              "priority": "situational"
-            },
-            {
-              "name": "瑪斯深淵的許願壺：魔法師系飾品符文",
-              "kind": "barter",
-              "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
-              },
-              "id": "dun-m3",
-              "priority": "situational"
-            },
-            {
-              "name": "瑪斯深淵的許願壺：治癒師系飾品符文",
-              "kind": "barter",
-              "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
-              },
-              "id": "dun-m4",
-              "priority": "situational"
-            },
-            {
-              "name": "瑪斯深淵的許願壺：盜賊系飾品符文",
-              "kind": "barter",
-              "cost": {
-                "amount": 600,
-                "currency": "深淵的化石"
-              },
-              "id": "dun-m5",
-              "priority": "situational"
-            },
-            {
-              "name": "末日深淵的願望壺+：武器符文",
+              "name": "巴里深淵的許願壺：武器符文",
               "kind": "barter",
               "cost": {
                 "amount": 900,
-                "currency": "赤紅深淵的化石"
+                "currency": "深淵的魔石"
               },
-              "id": "dun-m6",
+              "id": "dun-m-bari-weapon",
               "priority": "situational"
             },
             {
-              "name": "末日深淵的願望壺+：防具符文",
+              "name": "巴里深淵的許願壺：防具符文",
               "kind": "barter",
               "cost": {
                 "amount": 600,
-                "currency": "赤紅深淵的化石"
+                "currency": "深淵的魔石"
               },
-              "id": "dun-m7",
+              "id": "dun-m-bari-armor",
               "priority": "situational"
             },
             {
-              "name": "瑪斯深淵的許願壺",
+              "name": "巴里深淵的許願壺：飾品符文",
+              "kind": "barter",
+              "cost": {
+                "amount": 900,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-m-bari-acc",
+              "priority": "situational"
+            },
+            {
+              "name": "巴里深淵的許願壺",
               "kind": "barter",
               "cost": {
                 "amount": 10,
-                "currency": "深淵的化石"
+                "currency": "深淵的魔石"
               },
-              "id": "dun-m8",
+              "id": "dun-m-bari-normal",
               "priority": "situational"
             },
             {
-              "name": "末日深淵的願望壺+",
+              "name": "附魔卷軸箱子 (防具)",
               "kind": "barter",
               "cost": {
-                "amount": 10,
-                "currency": "赤紅深淵的化石"
+                "amount": 600,
+                "currency": "深淵的魔石"
               },
-              "id": "dun-m9",
+              "icon": "附魔卷軸箱子 (防具)",
+              "id": "dun-m-bari-enchant-armor",
               "priority": "situational"
             },
             {
-              "name": "★6 附魔卷軸：狐狸",
+              "name": "附魔卷軸箱子 (飾品)",
               "kind": "barter",
               "cost": {
                 "amount": 400,
+                "currency": "深淵的魔石"
+              },
+              "icon": "附魔卷軸箱子 (飾品)",
+              "id": "dun-m-bari-enchant-acc",
+              "priority": "situational"
+            },
+            {
+              "name": "惡魔之影兜帽 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 1050,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-m-bari-fashion-f",
+              "priority": "situational"
+            },
+            {
+              "name": "惡魔之影兜帽 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 1050,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-m-bari-fashion-m",
+              "priority": "situational"
+            },
+            {
+              "name": "惡魔之影手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 700,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-m-bari-fashion-gloves",
+              "priority": "situational"
+            },
+            {
+              "name": "惡魔之影靴",
+              "kind": "barter",
+              "cost": {
+                "amount": 700,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-m-bari-fashion-shoes",
+              "priority": "situational"
+            },
+            {
+              "name": "變異的深淵化石",
+              "kind": "barter",
+              "cost": {
+                "amount": 1,
+                "currency": "深淵的化石"
+              },
+              "id": "dun-m-conv-fossil",
+              "priority": "situational"
+            },
+            {
+              "name": "變異的深淵化石",
+              "kind": "barter",
+              "cost": {
+                "amount": 3,
                 "currency": "赤紅深淵的化石"
               },
-              "id": "dun-m10",
-              "priority": "situational",
-              "icon": "任務卷軸"
+              "get": {
+                "amount": 5
+              },
+              "id": "dun-m-conv-fossil-hard",
+              "priority": "situational"
+            },
+            {
+              "name": "變異的深淵化石",
+              "kind": "barter",
+              "cost": {
+                "amount": 1,
+                "currency": "深淵的魔石"
+              },
+              "id": "dun-m-conv-bari",
+              "priority": "situational"
+            }
+          ]
+        },
+        {
+          "name": "克莉絲",
+          "items": [
+            {
+              "name": "空瓶",
+              "cost": {
+                "amount": 50
+              }
+            },
+            {
+              "name": "聖水",
+              "cost": {
+                "amount": 1500
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "安黛莉::堤爾克那"
             }
           ]
         },
@@ -2834,6 +4049,121 @@
               "priority": "must"
             }
           ]
+        },
+        {
+          "name": "腓力特",
+          "items": [
+            {
+              "name": "蛾翼女巫帽",
+              "kind": "barter",
+              "cost": {
+                "amount": 200,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "sen-fleta-ribbonmoth-helmet",
+              "priority": "situational"
+            },
+            {
+              "name": "蛾翼外套 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 150,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "sen-fleta-ribbonmoth-top-m",
+              "priority": "situational"
+            },
+            {
+              "name": "蛾翼短褲 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 120,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "sen-fleta-ribbonmoth-bottom-m",
+              "priority": "situational"
+            },
+            {
+              "name": "蛾翼手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 50,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "sen-fleta-ribbonmoth-gloves",
+              "priority": "situational"
+            },
+            {
+              "name": "蛾翼靴 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 80,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "sen-fleta-ribbonmoth-shoes-m",
+              "priority": "situational"
+            },
+            {
+              "name": "聖騎士團服飾",
+              "kind": "barter",
+              "cost": {
+                "amount": 600,
+                "currency": "愛心幣"
+              },
+              "id": "sen-fleta-paladin-onepiece",
+              "priority": "once"
+            },
+            {
+              "name": "聖騎士團手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 200,
+                "currency": "愛心幣"
+              },
+              "id": "sen-fleta-paladin-hand",
+              "priority": "once"
+            },
+            {
+              "name": "聖騎士團靴",
+              "kind": "barter",
+              "cost": {
+                "amount": 200,
+                "currency": "愛心幣"
+              },
+              "id": "sen-fleta-paladin-shoes",
+              "priority": "once"
+            },
+            {
+              "name": "三色長袍",
+              "kind": "barter",
+              "cost": {
+                "amount": 1200,
+                "currency": "愛心幣"
+              },
+              "id": "sen-fleta-tricolore-robe",
+              "priority": "once"
+            }
+          ]
         }
       ]
     },
@@ -2926,6 +4256,36 @@
             },
             {
               "name": "芒果冰茶",
+              "cost": {
+                "amount": 29800
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "萊姆汽水",
+              "cost": {
+                "amount": 29800
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "柳橙汽水",
+              "cost": {
+                "amount": 29800
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "草莓冰茶",
               "cost": {
                 "amount": 29800
               },
@@ -3042,7 +4402,7 @@
               "pool": "伊文::杜巴頓"
             },
             {
-              "name": "遙遠的星辰印章",
+              "name": "星辰印章選擇箱",
               "kind": "barter",
               "cost": {
                 "amount": 200,
@@ -3369,6 +4729,46 @@
                 "times": 30,
                 "period": "weekly"
               }
+            },
+            {
+              "name": "自動恢復藥水",
+              "cost": {
+                "amount": 150
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級恢復藥水",
+              "cost": {
+                "amount": 100
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級自動恢復藥水",
+              "cost": {
+                "amount": 350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級恢復藥水",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
             }
           ]
         },
@@ -3431,6 +4831,66 @@
               "scope": "account",
               "id": "ema-布萊斯-emain-macha-material-box-grade02",
               "priority": "situational"
+            },
+            {
+              "name": "杜巴頓改良型材料箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-布萊斯-fgt2-dun-lucky-box-h",
+              "priority": "situational"
+            },
+            {
+              "name": "庫漢改良型材料箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-布萊斯-fgt2-col-lucky-box-h",
+              "priority": "situational"
+            },
+            {
+              "name": "班克爾改良型材料箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-布萊斯-bangor-material-box-grade02",
+              "priority": "situational"
+            },
+            {
+              "name": "最高級繃帶",
+              "kind": "barter",
+              "cost": {
+                "amount": 30,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-布萊斯-healing-item-bandage-02",
+              "priority": "situational"
             }
           ]
         },
@@ -3482,42 +4942,6 @@
               },
               "id": "ema-納里-instrument-bigdrum-rare1",
               "priority": "situational"
-            },
-            {
-              "name": "豎琴",
-              "cost": {
-                "amount": 77000
-              }
-            },
-            {
-              "name": "2和音豎琴",
-              "cost": {
-                "amount": 114000
-              }
-            },
-            {
-              "name": "稀有符文",
-              "cost": {
-                "amount": 432000
-              }
-            },
-            {
-              "name": "費爾諾特豎琴",
-              "cost": {
-                "amount": 152000
-              }
-            },
-            {
-              "name": "2和音配對音符豎琴",
-              "cost": {
-                "amount": 295000
-              }
-            },
-            {
-              "name": "3和音配對音符豎琴",
-              "cost": {
-                "amount": 847000
-              }
             }
           ]
         },
@@ -3590,6 +5014,61 @@
               "scope": "account",
               "id": "ema-蓋維-rope-strong",
               "priority": "must"
+            },
+            {
+              "name": "畫框(野草)裝飾箱",
+              "cost": {
+                "amount": 80000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "畫框(曠野之沙)裝飾箱",
+              "cost": {
+                "amount": 150000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "公演海報(類型A)裝飾箱",
+              "cost": {
+                "amount": 160000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "公演海報(類型B)裝飾箱",
+              "cost": {
+                "amount": 160000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
+            },
+            {
+              "name": "畫框(風之峰)裝飾箱",
+              "cost": {
+                "amount": 300000
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
             }
           ]
         },
@@ -3765,7 +5244,8 @@
                 "times": 10,
                 "period": "weekly"
               },
-              "scope": "account"
+              "scope": "account",
+              "pool": "萊莉::杜巴頓"
             },
             {
               "name": "複葉幼苗",
@@ -3776,7 +5256,8 @@
                 "times": 10,
                 "period": "weekly"
               },
-              "scope": "account"
+              "scope": "account",
+              "pool": "萊莉::杜巴頓"
             },
             {
               "name": "尖葉幼苗",
@@ -3787,7 +5268,8 @@
                 "times": 5,
                 "period": "weekly"
               },
-              "scope": "account"
+              "scope": "account",
+              "pool": "萊莉::杜巴頓"
             },
             {
               "name": "裂葉幼苗",
@@ -3798,7 +5280,8 @@
                 "times": 5,
                 "period": "weekly"
               },
-              "scope": "account"
+              "scope": "account",
+              "pool": "萊莉::杜巴頓"
             },
             {
               "name": "箭花",
@@ -4256,6 +5739,405 @@
           ]
         },
         {
+          "name": "艾德翰",
+          "items": [
+            {
+              "name": "戰士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-warrior",
+              "priority": "situational"
+            },
+            {
+              "name": "大劍戰士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-greatsword-warrior",
+              "priority": "situational"
+            },
+            {
+              "name": "劍術士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-sword-master",
+              "priority": "situational"
+            },
+            {
+              "name": "弓手大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-archer",
+              "priority": "situational"
+            },
+            {
+              "name": "長弓兵大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-long-bowman",
+              "priority": "situational"
+            },
+            {
+              "name": "弩手大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-arbalist",
+              "priority": "situational"
+            },
+            {
+              "name": "魔法師大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-mage",
+              "priority": "situational"
+            },
+            {
+              "name": "火焰術士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-fire-mage",
+              "priority": "situational"
+            },
+            {
+              "name": "冰霜術士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-ice-mage",
+              "priority": "situational"
+            },
+            {
+              "name": "電擊術士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-lightning-mage",
+              "priority": "situational"
+            },
+            {
+              "name": "治癒師大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-healer",
+              "priority": "situational"
+            },
+            {
+              "name": "祭司大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-priest",
+              "priority": "situational"
+            },
+            {
+              "name": "修道士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-monk",
+              "priority": "situational"
+            },
+            {
+              "name": "暗黑術士大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-dark-shaman",
+              "priority": "situational"
+            },
+            {
+              "name": "盜賊大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-thief",
+              "priority": "situational"
+            },
+            {
+              "name": "格鬥家大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-fighter",
+              "priority": "situational"
+            },
+            {
+              "name": "雙刀客大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-dual-blades",
+              "priority": "situational"
+            },
+            {
+              "name": "吟遊詩人大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-bard",
+              "priority": "situational"
+            },
+            {
+              "name": "舞者大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-dancer",
+              "priority": "situational"
+            },
+            {
+              "name": "樂師大師徽章",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "職業大師勳章"
+              },
+              "id": "ema-艾德翰-emblem-battle-musician",
+              "priority": "situational"
+            }
+          ]
+        },
+        {
+          "name": "奧古斯塔",
+          "items": [
+            {
+              "name": "聖水",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-holy-water",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "寵物飼料",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-pet-food",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤整顆馬鈴薯",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-roasted-potato",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "馬鈴薯沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-potato-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果汁",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-apple-juice",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-apple-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-roasted-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "美乃滋炒肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-mayo-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "料理材料選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "ema-奧古斯塔-food-material-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "染色劑選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "ema-奧古斯塔-dye-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "共鳴板",
+              "cost": {
+                "amount": 10000
+              },
+              "limit": {
+                "times": 4,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "珍妮佛::班克爾"
+            }
+          ]
+        },
+        {
           "name": "任務佈告欄",
           "items": [
             {
@@ -4562,6 +6444,68 @@
               },
               "id": "col-k2",
               "priority": "once"
+            },
+            {
+              "name": "卓越恢復藥水",
+              "cost": {
+                "amount": 3000
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "安格妮絲::艾明馬夏"
+            },
+            {
+              "name": "自動恢復藥水",
+              "cost": {
+                "amount": 150
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級恢復藥水",
+              "cost": {
+                "amount": 100
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級自動恢復藥水",
+              "cost": {
+                "amount": 350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級恢復藥水",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級自動恢復藥水",
+              "cost": {
+                "amount": 1350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
             }
           ]
         },
@@ -4749,7 +6693,7 @@
               "kind": "barter",
               "cost": {
                 "amount": 5,
-                "currency": "燈籠鮟鱇魚"
+                "currency": "燈籠鮟鱇"
               },
               "limit": {
                 "times": 3
@@ -4767,6 +6711,129 @@
                 "times": 30,
                 "period": "weekly"
               }
+            },
+            {
+              "name": "廢墟的魔力石",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "燈籠鮟鱇"
+              },
+              "limit": {
+                "times": 3
+              },
+              "id": "col-c-erg-ruin-angler",
+              "priority": "situational"
+            },
+            {
+              "name": "木工用繩線",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-wood-02",
+              "priority": "situational"
+            },
+            {
+              "name": "滑石粉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-metal-02",
+              "priority": "situational"
+            },
+            {
+              "name": "織布框架",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-cloth-02",
+              "priority": "situational"
+            },
+            {
+              "name": "固定繩",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-leather-02",
+              "priority": "situational"
+            },
+            {
+              "name": "藥品固定框架",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-herb-02",
+              "priority": "situational"
+            },
+            {
+              "name": "投入口底座",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-food-02",
+              "priority": "situational"
+            },
+            {
+              "name": "皮革墊",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-weapon-02",
+              "priority": "situational"
+            },
+            {
+              "name": "布料架",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-armor-02",
+              "priority": "situational"
+            },
+            {
+              "name": "藥材收納箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-potion-02",
+              "priority": "situational"
+            },
+            {
+              "name": "餐具瀝乾架",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-cook-02",
+              "priority": "situational"
+            },
+            {
+              "name": "工作用放大鏡",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "id": "col-c-facility-up-handiwork-02",
+              "priority": "situational"
             }
           ]
         },
@@ -4832,6 +6899,501 @@
                 "times": 1
               },
               "id": "yen-凱雅拉聖水10裝水的瓶子-83",
+              "priority": "situational"
+            },
+            {
+              "name": "無主的召喚結界戰利品",
+              "kind": "barter",
+              "cost": {
+                "amount": 150,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-summon-circle-reward-box-season1-a",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "無主的黑色坑洞戰利品",
+              "kind": "barter",
+              "cost": {
+                "amount": 50,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-dimension-hole-reward-box-season1-a",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "符文碎片",
+              "kind": "barter",
+              "cost": {
+                "amount": 20,
+                "currency": "魔物討伐證明"
+              },
+              "get": {
+                "amount": 10
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-rune-powder-season1",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "不死粉末",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-powder-of-immortality",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "解除詛咒藥水",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-curse-removal-powder",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "星辰印章選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 200,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-star-piece-select-box",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "強化再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 300,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-rune-enhance-catalyst",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "菁英鍊金術再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 400,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "col-凱雅拉-alchemy-catalyst-03",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "大塊肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "魔物討伐證明"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-凱雅拉-meat-heavy",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            }
+          ]
+        },
+        {
+          "name": "提爾",
+          "items": [
+            {
+              "name": "聖水",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-holy-water",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "寵物飼料",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-pet-food",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤整顆馬鈴薯",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-roasted-potato",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "馬鈴薯沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-potato-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果汁",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-apple-juice",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "蘋果沙拉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-apple-salad",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "烤肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-roasted-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "美乃滋炒肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "愛心幣"
+              },
+              "get": {
+                "amount": 2
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-mayo-meat",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "料理材料選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "col-提爾-food-material-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "染色劑選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "愛心幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "col-提爾-dye-box",
+              "priority": "situational",
+              "pool": "珍妮佛::班克爾"
+            },
+            {
+              "name": "共鳴板",
+              "cost": {
+                "amount": 10000
+              },
+              "limit": {
+                "times": 4,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "珍妮佛::班克爾"
+            }
+          ]
+        },
+        {
+          "name": "貓船長",
+          "items": [
+            {
+              "name": "黃金錠堆",
+              "kind": "barter",
+              "cost": {
+                "amount": 1,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "get": {
+                "amount": 5
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "id": "col-cat-raid-gold",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "符文碎片",
+              "kind": "barter",
+              "cost": {
+                "amount": 2,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "get": {
+                "amount": 60
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "id": "col-cat-raid-rune-powder",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "強化再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 5,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "id": "col-cat-raid-enhance-catalyst",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "史詩鍊金術再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 10,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "col-cat-raid-epic-alchemy-catalyst",
+              "priority": "situational",
+              "pool": "伊文::杜巴頓"
+            },
+            {
+              "name": "格里斯貝恩防具符文選擇箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 70,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-armor-rune-box",
+              "priority": "situational"
+            },
+            {
+              "name": "格里斯貝恩徽章符文箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 50,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-emblem-rune-box",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂盔甲 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-roar-armor-f",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂盔甲 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-roar-armor-m",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-roar-gloves",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂靴",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-roar-shoes",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂繃帶",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-roar-eyepatch",
+              "priority": "situational"
+            },
+            {
+              "name": "咆哮之魂面甲",
+              "kind": "barter",
+              "cost": {
+                "amount": 40,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "id": "col-cat-raid-roar-helmet",
+              "priority": "situational"
+            },
+            {
+              "name": "附魔卷軸選擇箱：格里斯貝恩",
+              "kind": "barter",
+              "cost": {
+                "amount": 120,
+                "currency": "遠征的證明：格里斯貝恩團隊副本"
+              },
+              "icon": "附魔卷軸選擇箱：格里斯貝恩",
+              "id": "col-cat-raid-enchant-scroll-box",
               "priority": "situational"
             }
           ]
@@ -4987,7 +7549,9 @@
       "npcs": [
         {
           "name": "伊比",
-          "aliases": ["貝蒂"],
+          "aliases": [
+            "貝蒂"
+          ],
           "items": [
             {
               "name": "落葉蛾",
@@ -5136,6 +7700,116 @@
               },
               "id": "曠野的魔力石-吉爾摩",
               "priority": "situational"
+            },
+            {
+              "name": "高級耐火黏土",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-metal-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級圓形鋸片",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-wood-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級壓板",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-cloth-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級製革刷",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-leather-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級藥品萃取管",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-herb-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級十字刀片",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-food-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級耐熱手套",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-weapon-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級針線盒",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-armor-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級調劑工具",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-potion-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級料理鍋",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-cook-03",
+              "priority": "situational"
+            },
+            {
+              "name": "高級圓形磨刀石",
+              "kind": "barter",
+              "cost": {
+                "amount": 15,
+                "currency": "愛心幣"
+              },
+              "id": "ban-g-facility-up-handiwork-03",
+              "priority": "situational"
             }
           ]
         },
@@ -5189,12 +7863,44 @@
               },
               "id": "edern-silver-alloy-ingot",
               "priority": "must"
+            },
+            {
+              "name": "鐵礦石",
+              "cost": {
+                "amount": 250
+              },
+              "limit": {
+                "times": 30,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "煤炭",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 30,
+                "period": "weekly"
+              }
+            },
+            {
+              "name": "銅礦石",
+              "cost": {
+                "amount": 600
+              },
+              "limit": {
+                "times": 30,
+                "period": "weekly"
+              }
             }
           ]
         },
         {
           "name": "尚",
-          "aliases": ["史恩"],
+          "aliases": [
+            "史恩"
+          ],
           "items": [
             {
               "name": "裝水的瓶子",
@@ -5381,21 +8087,6 @@
               },
               "scope": "account",
               "id": "jennifer-food-material-box",
-              "priority": "situational"
-            },
-            {
-              "name": "支配的圖樣選擇箱",
-              "kind": "barter",
-              "cost": {
-                "amount": 40,
-                "currency": "愛心幣"
-              },
-              "limit": {
-                "times": 1,
-                "period": "weekly"
-              },
-              "scope": "account",
-              "id": "jennifer-abyss-pattern-box",
               "priority": "situational"
             },
             {
@@ -5616,6 +8307,79 @@
               },
               "id": "卓越恢復藥水",
               "priority": "situational"
+            },
+            {
+              "name": "卓越恢復藥水",
+              "cost": {
+                "amount": 3000
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "pool": "安格妮絲::艾明馬夏"
+            },
+            {
+              "name": "自動恢復藥水",
+              "cost": {
+                "amount": 150
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級恢復藥水",
+              "cost": {
+                "amount": 100
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "高級自動恢復藥水",
+              "cost": {
+                "amount": 350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級恢復藥水",
+              "cost": {
+                "amount": 300
+              },
+              "limit": {
+                "times": 30
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "最高級自動恢復藥水",
+              "cost": {
+                "amount": 1350
+              },
+              "limit": {
+                "times": 20
+              },
+              "pool": "迪莉絲::堤爾克那"
+            },
+            {
+              "name": "祭司用書冊裝飾箱",
+              "cost": {
+                "amount": 68500
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account"
             }
           ]
         },
@@ -5761,10 +8525,6 @@
               "get": {
                 "amount": 2
               },
-              "limit": {
-                "times": 1,
-                "period": "weekly"
-              },
               "id": "毒囊-貓商人",
               "priority": "situational"
             },
@@ -5815,6 +8575,266 @@
               },
               "id": "cat-merchant-sea-bass",
               "priority": "extra"
+            },
+            {
+              "name": "染色劑基底",
+              "kind": "barter",
+              "cost": {
+                "amount": 80000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "id": "dungeon-cat-dye-base",
+              "priority": "extra"
+            },
+            {
+              "name": "喵喵魔法榴彈",
+              "kind": "barter",
+              "cost": {
+                "amount": 80000,
+                "currency": "喵幣"
+              },
+              "get": {
+                "amount": 3
+              },
+              "id": "dungeon-cat-magic-grenade",
+              "priority": "situational"
+            },
+            {
+              "name": "可愛貓耳",
+              "kind": "barter",
+              "cost": {
+                "amount": 4000000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dungeon-cat-ear-hairband",
+              "priority": "situational"
+            },
+            {
+              "name": "伐木工頭巾",
+              "kind": "barter",
+              "cost": {
+                "amount": 4000000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dungeon-cat-lumberjack-head",
+              "priority": "situational"
+            },
+            {
+              "name": "伐木工制服 (女性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 4000000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dungeon-cat-lumberjack-f",
+              "priority": "situational"
+            },
+            {
+              "name": "伐木工制服 (男性用)",
+              "kind": "barter",
+              "cost": {
+                "amount": 4000000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dungeon-cat-lumberjack-m",
+              "priority": "situational"
+            },
+            {
+              "name": "伐木工靴",
+              "kind": "barter",
+              "cost": {
+                "amount": 4000000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "id": "dungeon-cat-lumberjack-shoes",
+              "priority": "situational"
+            },
+            {
+              "name": "精巧玩偶展示架裝飾箱",
+              "kind": "barter",
+              "cost": {
+                "amount": 8000000,
+                "currency": "喵幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "dungeon-cat-doll-display",
+              "priority": "situational"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "其他",
+      "npcs": [
+        {
+          "name": "公會商店",
+          "items": [
+            {
+              "name": "稀有鍊金術再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 600,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 3,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-rare-alchemy-catalyst",
+              "priority": "must"
+            },
+            {
+              "name": "菁英鍊金術再燃燒催化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 2000,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-elite-alchemy-catalyst",
+              "priority": "must"
+            },
+            {
+              "name": "符文碎片",
+              "kind": "barter",
+              "cost": {
+                "amount": 200,
+                "currency": "公會幣"
+              },
+              "get": {
+                "amount": 10
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-rune-powder",
+              "priority": "extra"
+            },
+            {
+              "name": "強化秘藥乳化劑",
+              "kind": "barter",
+              "cost": {
+                "amount": 150,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 10,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-emulsifier",
+              "priority": "extra"
+            },
+            {
+              "name": "解除詛咒藥水",
+              "kind": "barter",
+              "cost": {
+                "amount": 150,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-curse-removal",
+              "priority": "situational"
+            },
+            {
+              "name": "不死粉末",
+              "kind": "barter",
+              "cost": {
+                "amount": 150,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 2,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-immortality-powder",
+              "priority": "situational"
+            },
+            {
+              "name": "大塊肉",
+              "kind": "barter",
+              "cost": {
+                "amount": 2000,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 1,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-meat-heavy",
+              "priority": "situational"
+            },
+            {
+              "name": "砂紙",
+              "kind": "barter",
+              "cost": {
+                "amount": 300,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 5,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-sandpaper",
+              "priority": "situational"
+            },
+            {
+              "name": "蜂蠟",
+              "kind": "barter",
+              "cost": {
+                "amount": 100,
+                "currency": "公會幣"
+              },
+              "limit": {
+                "times": 20,
+                "period": "weekly"
+              },
+              "scope": "account",
+              "id": "guild-beeswax",
+              "priority": "situational"
             }
           ]
         }

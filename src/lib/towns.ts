@@ -13,6 +13,7 @@ export const TOWN_ORDER = [
   "萊爾特丘陵",
   "班克爾",
   "地下城、狩獵場",
+  "其他",
 ] as const;
 
 const TOWN_RANK = new Map<string, number>(TOWN_ORDER.map((t, i) => [t, i]));

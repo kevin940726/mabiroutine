@@ -351,7 +351,7 @@ export function seedMissingDefaultPins(serverFlat: Record<string, unknown>): str
 export const COUNTER_SANITY_MAX = 999;
 
 const initial: AppState = {
-  version: 26,
+  version: 27,
   characters: [defaultChar("角色 1")],
   activeCharId: "",
   accountValues: {},
@@ -1032,6 +1032,58 @@ export function migratePersisted(persisted: unknown, version: number): AppState 
   if (from < 26) {
     s.version = 26;
   }
+  if (from < 27) {
+    // v26 → v27: Season 1 shop refresh removes retired abyss rows (茉莉 dun-m1..10,
+    // 史帝華 dun-st9..17, 珍妮佛 jennifer-abyss-pattern-box), six future-dated 納里
+    // instruments (2027-03-24), and the ended 黑色星期五 event row. Targeted prune
+    // (the v20 → v21 contract): never call validPinnableIds here so sync E2 adoption
+    // at an older seeded version stays intact.
+    const GONE = new Set<string>([
+      "dun-m1",
+      "dun-m2",
+      "dun-m3",
+      "dun-m4",
+      "dun-m5",
+      "dun-m6",
+      "dun-m7",
+      "dun-m8",
+      "dun-m9",
+      "dun-m10",
+      "dun-st9",
+      "dun-st10",
+      "dun-st11",
+      "dun-st12",
+      "dun-st13",
+      "dun-st14",
+      "dun-st15",
+      "dun-st16",
+      "dun-st17",
+      "jennifer-abyss-pattern-box",
+      "shop::納里::豎琴",
+      "shop::納里::2和音豎琴",
+      "shop::納里::稀有符文",
+      "shop::納里::費爾諾特豎琴",
+      "shop::納里::2和音配對音符豎琴",
+      "shop::納里::3和音配對音符豎琴",
+      "event-bf-supply-ticket",
+    ]);
+    const dropArr = (arr?: string[]) => (arr ?? []).filter((id) => !GONE.has(id));
+    const dropRec = <T,>(rec?: Record<string, T>) =>
+      Object.fromEntries(Object.entries(rec ?? {}).filter(([k]) => !GONE.has(k))) as Record<string, T>;
+    for (const c of s.characters ?? []) {
+      c.taskValues = dropRec(c.taskValues);
+      c.hiddenTaskIds = dropArr(c.hiddenTaskIds);
+    }
+    s.accountValues = dropRec(s.accountValues);
+    s.hiddenAccountTaskIds = dropArr(s.hiddenAccountTaskIds);
+    s.barterPins = dropArr(s.barterPins);
+    if (Array.isArray(s.barterCustomOrder)) s.barterCustomOrder = dropArr(s.barterCustomOrder);
+    if (s.globalTaskOrder) s.globalTaskOrder = dropRec(s.globalTaskOrder);
+    if (s.taskBuckets) s.taskBuckets = dropRec(s.taskBuckets);
+    s.hourlyReminders = dropArr(s.hourlyReminders);
+    s.purpleHoleReminders = dropArr(s.purpleHoleReminders);
+    s.version = 27;
+  }
   // AFTER the steps, never before: the steps interpret their own booleans (v11
   // reads tower: true as 20), so an ingest coercion running first would eat the
   // value they are looking for.
@@ -1643,7 +1695,7 @@ export const useAppStore = create<Store>()(
     {
       name: "mabiroutine:v2",
       storage: createJSONStorage(() => idleStorage),
-      version: 26,
+      version: 27,
       migrate: (persisted: unknown, version: number) => migratePersisted(persisted, version),
       // `merge` runs on EVERY rehydration, where `migrate` runs only when the
       // stored version differs from the configured one. That difference is the

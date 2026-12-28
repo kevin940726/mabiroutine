@@ -460,11 +460,13 @@ const poolProblem = (partner: PoolRow, canonical: PoolRow): string | null => {
       continue;
     }
     const found = byKey.get(`${targetNpc}::${targetTown}::${r.kind}::${r.name}`) ?? [];
-    if (found.length !== 1) {
-      fail(`pool target is not one row ${where}: ${r.pool} has ${found.length} ${r.kind} ${r.name} rows`);
+    const curOf = (row: PoolRow) => (isObj(row.cost) ? (row.cost["currency"] ?? "gold") : "gold");
+    const matched = found.length > 1 ? found.filter((c) => curOf(c) === curOf(r)) : found;
+    if (matched.length !== 1) {
+      fail(`pool target is not one row ${where}: ${r.pool} has ${matched.length} ${r.kind} ${r.name} rows`);
       continue;
     }
-    const canonical = found[0];
+    const canonical = matched[0];
     if (canonical.pool) {
       fail(`pool target is itself pooled ${where}: ${r.pool} would chain two counters`);
       continue;

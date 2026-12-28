@@ -281,18 +281,6 @@
     "order": 250
   },
   {
-    "id": "event-bf-supply-ticket",
-    "name": "冒險家公會的補給票券",
-    "icon": "🎫",
-    "desc": "黑色星期五活動期間，每日可在商城領取 100 金幣的補給票券。",
-    "section": "account",
-    "kind": "account-daily",
-    "type": "check",
-    "source": "builtin",
-    "endTime": "2026-12-09T06:00:00+08:00",
-    "order": 255
-  },
-  {
     "id": "acc-member",
     "name": "會員每日領取",
     "icon": "👑",

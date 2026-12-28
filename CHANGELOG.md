@@ -4,6 +4,19 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2026-12-28 — Raid shop, Guild Shop and Season 1 stock
+
+### Features
+- 伊文 now lists 格里斯貝恩 raid exchanges, and the new 其他 tab lists the account-shared 公會商店.
+- Missing merchants and stock from the current Taiwan client patch are now listed across towns.
+
+### Fixes
+- Retired Season 0 abyss exchanges, unreleased gold items, and the expired supply-ticket event row are removed, and mismatched recipe names and crafting stations are corrected.
+
+### Chores
+- Bumped persisted store schema from `v26` to `v27` with a targeted prune for the 27 removed row IDs (preserving live progress and unknown future IDs for sync E2), updated Fixture P (54 canonical account-scoped barter rows) and added Fixture AB, and expanded `check-link` with raid and account-scoped guild shop assertions.
+- Added `其他` to `TOWN_ORDER`, extended `CURRENCY_ART` for `公會幣`, `遠征的證明：格里斯貝恩團隊副本`, `深淵的魔石`, and `變異的深淵化石`, switched `TradeLine` icon pricing to read `CURRENCY_ART`, disambiguated `poolLookupKey` / `resolvePools` (and `check-shops`) by `costCurrency`, staged 9 new NPC portraits and 131 item icons (`artManifest.generated.json`: 487 items, 66 NPCs), updated `defaultPins.ts`, `recipes.json`, `tracker.json`, `shops.json` (716 rows, 70 NPCs, 11 towns), and `curatedOrder.ts`, and refreshed docs.
+
 ## 2026-12-27 — Season 1 quest board scrolls
 
 ### Fixes

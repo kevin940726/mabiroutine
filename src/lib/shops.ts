@@ -126,16 +126,16 @@ export function splitPoolTarget(target: string): { npc: string; town: string } |
   return npc && town ? { npc, town } : null;
 }
 
-/** Rows of one merchant with the same kind and name share this key. Two such
- *  options are already impossible: they would collide on the pin id, and the
- *  gate fails that first. */
-const poolLookupKey = (d: Pick<ShopDeal, "npc" | "town" | "kind" | "name">) =>
-  `${d.npc}::${d.town}::${d.kind}::${d.name}`;
+/** Rows of one merchant are keyed by `kind + name + costCurrency`: barter rows
+ *  carry explicit ids, so one merchant can sell the same item under two currencies
+ *  (e.g. 伊文's 魔物討伐證明 vs 格里斯貝恩 rows). */
+const poolLookupKey = (d: Pick<ShopDeal, "npc" | "town" | "kind" | "name" | "costCurrency">) =>
+  `${d.npc}::${d.town}::${d.kind}::${d.name}::${d.costCurrency}`;
 
 /**
  * Second loader pass: a row whose `pool` names another merchant's row draws on
  * THAT row's counter, so it takes that row's pin id. Pools are declared on the
- * partners only, so the canonical row is found by `kind + name` under the named
+ * partners only, so the canonical row is found by `kind + name + costCurrency` under the named
  * merchant and must not itself carry a pool (the gate rejects chains).
  *
  * Resolution is skipped rather than guessed when the target is malformed or
@@ -150,7 +150,7 @@ function resolvePools(npcs: ShopNpc[]): void {
     if (!d.poolTarget) continue;
     const target = splitPoolTarget(d.poolTarget);
     if (!target) continue;
-    const canonical = (byKey.get(`${target.npc}::${target.town}::${d.kind}::${d.name}`) ?? []).find(
+    const canonical = (byKey.get(`${target.npc}::${target.town}::${d.kind}::${d.name}::${d.costCurrency}`) ?? []).find(
       (c) => !c.poolTarget
     );
     if (!canonical) continue;

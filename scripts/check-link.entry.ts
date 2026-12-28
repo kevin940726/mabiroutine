@@ -649,6 +649,65 @@ if (deal) {
 }
 
 {
+  const raidPin = "dun-i-raid-enhance-catalyst";
+  const guildRare = "guild-rare-alchemy-catalyst";
+  const guildElite = "guild-elite-alchemy-catalyst";
+  const applied = applyLinkRows(
+    base({
+      barterPins: [raidPin, guildRare, guildElite],
+      rows: [
+        {
+          task: raidPin,
+          character: { gameId: 1001, name: "角色A" },
+          value: 2,
+          kind: "count",
+          at: T,
+          op: 170887,
+          confidence: "proven",
+          changed: true,
+        },
+        {
+          task: guildRare,
+          character: { gameId: 9999, name: "沒對應的角色" },
+          value: 2,
+          kind: "count",
+          at: T,
+          op: 170657,
+          confidence: "proven",
+          changed: true,
+        },
+        {
+          task: guildElite,
+          character: { gameId: 9999, name: "沒對應的角色" },
+          value: 1,
+          kind: "count",
+          at: T,
+          op: 170657,
+          confidence: "proven",
+          changed: true,
+        },
+      ],
+    })
+  );
+  const wRaid = applied.writes.find((w) => w.taskId === raidPin);
+  const wRare = applied.writes.find((w) => w.taskId === guildRare);
+  const wElite = applied.writes.find((w) => w.taskId === guildElite);
+  assert(
+    wRaid?.scope === "character" && wRaid.charId === "c1" && wRaid.value === 2,
+    "dun-i-raid-enhance-catalyst applies as a character count"
+  );
+  assert(
+    wRare?.scope === "account" && wRare.charId === undefined && wRare.value === 2,
+    "guild-rare-alchemy-catalyst applies as an account count even with unmatched provenance"
+  );
+  assert(
+    wElite?.scope === "account" && wElite.charId === undefined && wElite.value === true,
+    "guild-elite-alchemy-catalyst (max 1) stores true in account scope"
+  );
+  assert(applied.unresolved.length === 0, "raid and guild shop rows leave no unresolved entries");
+}
+
+{
   const sockets: string[] = [];
   const waits: number[] = [];
   const queue: Array<() => void> = [];

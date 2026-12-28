@@ -584,29 +584,32 @@ counts if `shops.json` or `curatedOrder.ts` change, and do not propagate a new t
 into the measurements above. Measure them by having a script write a UTF-8 file rather
 than printing to the console (see the terminal trap in section 0).
 
-- `shops.json`: 483 rows, 61 NPCs, 10 towns. 260 gold (`kind` omitted), 223 barter.
-- 26 NPCs are barter-only, 26 are mixed, 9 are gold-only.
+- `shops.json`: 716 rows, 70 NPCs, 11 towns (including `其他` for `公會商店`,
+  whose 9 weekly items are account-scoped). 312 gold (`kind` omitted), 404 barter.
+- 28 NPCs are barter-only, 32 are mixed, 10 are gold-only.
 - Every barter row carries a stable `id` and a `priority`, and the loader
   composes its `give` / `get` / `limit` display text from cost, yield and cap.
   The hand-written strings inherited from `barter.json` were dropped 2026-11-25,
-  so the mechanics are the only copy and only the 260 gold rows need a `shop::`
+  so the mechanics are the only copy and only the 312 gold rows need a `shop::`
   pin id. The ids, tiers and order live on the options plus `curatedOrder.ts`.
 - **Zero** curated rows lack a shop entry, and zero shop barter rows lack their
   inline curation, in both directions. `test:shops` asserts it directly now
   (check 6): a barter leg missing an `id` or a `priority` fails, and the
   composed display text is checked against the structured mechanics so
   the formatter cannot drift from them.
-- All 260 gold rows are unique on `npc::name`; none has a null price. This is the
+- All 312 gold rows are unique on `npc::name`; none has a null price. This is the
   invariant that lets the pin id be `shop::<npc>::<name>`, and `test:shops`
   now enforces it (check 0b) instead of merely measuring it.
-- Three stocks are one purchase counter sold at two merchants (15 partner rows,
-  declared with `pool`): 克雷格 draws on 伊文's 魔物討伐證明 stock, 黛蓮 on
-  瓦爾特's 裝飾製作零件, and 唐娜 on 安黛莉's 聖水. A partner takes the owner's
-  pin id, so one cap covers the pair and the task description names both sellers.
-- Pin counts: **all 483 rows pinnable, 468 distinct ids** — every barter row
-  carries an explicit option `id` and every gold row a `shop::` id, but the 15
-  pooled partners (9 barter, 6 gold) take their owner's id, so the distinct count
-  is 468 rather than 483.
+- Shared purchase counters are declared with `pool` (109 partner rows: 71 barter,
+  38 gold), including `伊文` 格里斯貝恩 / 魔物討伐證明 (`鄧肯`, `凱雅拉`,
+  `克雷格`, and capped `貓船長` rows), `珍妮佛` 愛心幣 (`皮爾斯`, `芙蘿拉`,
+  `奧古斯塔`, `提爾`), `迪莉絲` daily potions (`馬努斯`, `安格妮絲`, `基利安`,
+  `康格`), `安格妮絲` `卓越恢復藥水`, `安黛莉` `聖水`, `瓦爾特` 裝飾製作零件,
+  and `萊莉` 幼苗. A partner takes the owner's pin id, so one cap covers the
+  pool and the task description names every seller.
+- Pin counts: **all 716 rows pinnable, 607 distinct ids** — every barter row
+  carries an explicit option `id` and every gold row a `shop::` id, and the 109
+  pooled partners (71 barter, 38 gold) share their owner's id.
 
 ---
 

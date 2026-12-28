@@ -442,7 +442,7 @@
   "routes": [
    {
     "kind": "make",
-    "station": "藥水調製",
+    "station": "立即製作",
     "level": "1",
     "outQty": 5,
     "components": [
@@ -509,7 +509,7 @@
   "routes": [
    {
     "kind": "make",
-    "station": "食物製作台",
+    "station": "立即製作",
     "level": "1",
     "outQty": 1,
     "components": [
@@ -681,7 +681,7 @@
   "routes": [
    {
     "kind": "make",
-    "station": "食物加工設備",
+    "station": "食材加工設備",
     "level": "4",
     "outQty": 5,
     "components": [
@@ -819,7 +819,7 @@
    }
   ]
  },
- "燈籠鮟鱇魚": {
+ "燈籠鮟鱇": {
   "verified": "tw",
   "routes": [
    {
@@ -1056,7 +1056,7 @@
   "routes": [
    {
     "kind": "make",
-    "station": "藥水調製",
+    "station": "立即製作",
     "level": "1",
     "outQty": 10,
     "components": [
@@ -1677,7 +1677,7 @@
   "routes": [
    {
     "kind": "make",
-    "station": "食物加工設備",
+    "station": "食材加工設備",
     "level": "4",
     "outQty": 3,
     "components": [
@@ -2692,6 +2692,51 @@
    {
     "kind": "gather",
     "station": "日常採集",
+    "outQty": 1
+   }
+  ]
+ },
+ "遠征的證明：格里斯貝恩團隊副本": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "quest",
+    "outQty": 1
+   }
+  ]
+ },
+ "公會幣": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "quest",
+    "outQty": 1
+   }
+  ]
+ },
+ "深淵的魔石": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "quest",
+    "outQty": 1
+   }
+  ]
+ },
+ "變異的深淵化石": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "quest",
+    "outQty": 1
+   }
+  ]
+ },
+ "赤紅深淵的化石": {
+  "verified": "tw",
+  "routes": [
+   {
+    "kind": "quest",
     "outQty": 1
    }
   ]

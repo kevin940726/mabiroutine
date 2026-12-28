@@ -64,7 +64,7 @@ only checks the changelog's structure, parity and code-free copy.
 
 ## Five-minute tour
 
-- **Game data is hand-owned JSON** — `src/data/tracker.json` (29 rows) +
+- **Game data is hand-owned JSON** — `src/data/tracker.json` (28 rows) +
   `src/data/shops.json` (NPC → purchase/exchange options incl. the curated barter legs, each with a stable `id`, schema'd by
   `shops.schema.json`) +
   `src/data/curatedOrder.ts` + `src/data/defaultPins.ts` +
@@ -76,7 +76,7 @@ only checks the changelog's structure, parity and code-free copy.
   (town-grouped for in-game checking); a leg's carried display limit must match
   its structured cap (`test:shops` twin parity enforces it).
 - **State is one Zustand store** — `src/store/useAppStore.ts`, persisted to
-  `localStorage` key `mabiroutine:v2` (schema `v26`, migrated on load — see the
+  `localStorage` key `mabiroutine:v2` (schema `v27`, migrated on load — see the
   store checklist in `AGENTS.md` before changing persisted shape).
 - **Resets are Taipei wall-clock** — `src/lib/reset.ts`: daily 06:00 /
   Monday 06:00 `Asia/Taipei`, evaluated lazily + on focus/visibility + 60s tick.

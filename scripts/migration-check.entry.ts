@@ -34,7 +34,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 // A: versionless ancient save -> full chain to v9 with seeded defaults
 {
   const out = migratePersisted({}, 0) as AnyRec;
-  assert(out.version === 26, "A: versionless reaches v26");
+  assert(out.version === 27, "A: versionless reaches v27");
   const chars = out.characters as AnyRec[];
   assert(chars.length === 1 && typeof chars[0].id === "string", "A: one default character");
   assert(sameSet(out.barterPins as string[], mustIds), "A: must pins seeded");
@@ -58,7 +58,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     4
   ) as AnyRec;
-  assert(out.version === 26, "B: reaches v26");
+  assert(out.version === 27, "B: reaches v27");
   assert(!(out.barterPins as string[]).some((id) => id.startsWith("barter-")), "B: synthetic pins gone");
   assert(sameSet(out.barterPins as string[], mustIds), "B: pins reseeded to must");
   const c = (out.characters as AnyRec[])[0] as AnyRec;
@@ -80,7 +80,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     prefs: { hideCompleted: true },
   };
   const out = migratePersisted(structuredClone(input), 9) as AnyRec;
-  assert(out.version === 26, "C: reaches v26");
+  assert(out.version === 27, "C: reaches v27");
   const c = (out.characters as AnyRec[])[0] as AnyRec;
   assert((c.taskValues as AnyRec).barrier === 7, "C: counter kept");
   assert((c.hiddenTaskIds as string[]).includes("custom1"), "C: custom hidden kept (custom ids are valid)");
@@ -120,7 +120,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     6
   ) as AnyRec;
-  assert(out.version === 26, "E: reaches v26");
+  assert(out.version === 27, "E: reaches v27");
   assert(sameSet(out.barterPins as string[], mustIds), "E: pins reset to must defaults");
   assert(!("barterPinsByChar" in out), "E: fork container dropped");
   assert(!("isBarterForked" in out), "E: fork flag dropped");
@@ -141,7 +141,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     7
   ) as AnyRec;
-  assert(out.version === 26, "F: reaches v26");
+  assert(out.version === 27, "F: reaches v27");
   assert(!("barterFilters" in out), "F: retired barterFilters pruned, not sanitized");
   assert((out.characters as AnyRec[])[0].id === "c1", "F: progress and characters untouched");
 }
@@ -160,7 +160,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     9
   ) as AnyRec;
-  assert(out.version === 26, "G: reaches v26");
+  assert(out.version === 27, "G: reaches v27");
   assert(sameSet(out.hiddenAccountTaskIds as string[], ["acc-silver"]), "G: account hide moved global");
   const [g1, g2] = out.characters as AnyRec[];
   assert(sameSet(g1.hiddenTaskIds as string[], ["parttime"]), "G: daily hide stays per-char");
@@ -176,7 +176,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     hiddenAccountTaskIds: ["acc-silver"],
   };
   const out = migratePersisted(structuredClone(input), 10) as AnyRec;
-  assert(out.version === 26, "G2: reaches v26");
+  assert(out.version === 27, "G2: reaches v27");
   assert(sameSet(out.hiddenAccountTaskIds as string[], ["acc-silver"]), "G2: global hide kept");
 }
 
@@ -194,7 +194,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     10
   ) as AnyRec;
-  assert(out.version === 26, "H: reaches v26");
+  assert(out.version === 27, "H: reaches v27");
   const [h1, h2, h3] = out.characters as AnyRec[];
   assert((h1.taskValues as AnyRec).tower === 20, "H: checked tower carried as 20");
   assert((h2.taskValues as AnyRec).tower === 5, "H: numeric tower untouched");
@@ -216,7 +216,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     11
   ) as AnyRec;
-  assert(out.version === 26, "I: reaches v26");
+  assert(out.version === 27, "I: reaches v27");
   const customs = out.customTasks as AnyRec[];
   assert(!("timeGated" in customs[0]), "I: timeGated stripped from custom task");
   assert(customs[0].notes === "keep", "I: other custom fields kept");
@@ -245,7 +245,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     12
   ) as AnyRec;
-  assert(out.version === 26, "J: reaches v26");
+  assert(out.version === 27, "J: reaches v27");
   const buckets = out.taskBuckets as AnyRec;
   const c = (out.characters as AnyRec[])[0] as AnyRec;
   assert(buckets.parttime !== undefined, "J: daily value assigned current day bucket");
@@ -304,7 +304,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     lastWeeklyReset: staleWeek,
   };
   const out = migratePersisted(structuredClone(v12input), 12) as AnyRec;
-  assert(out.version === 26, "K: reaches v26");
+  assert(out.version === 27, "K: reaches v27");
   const c = (out.characters as AnyRec[])[0] as AnyRec;
   assert(!("parttime" in (c.taskValues as AnyRec)), "K: pre-rollover daily dropped, not stamped");
   assert(!("weekly-challenge" in (c.taskValues as AnyRec)), "K: pre-rollover weekly dropped, not stamped");
@@ -349,7 +349,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     13
   ) as AnyRec;
-  assert(out.version === 26, "L: reaches v26");
+  assert(out.version === 27, "L: reaches v27");
   const [l1, l2] = out.characters as AnyRec[];
   assert(!("weekly-challenge" in ((l1.taskValues ?? {}) as AnyRec)), "L: weekly cleared from c1");
   assert(!("weekly-challenge" in ((l2.taskValues ?? {}) as AnyRec)), "L: weekly cleared from c2");
@@ -394,7 +394,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     14
   ) as AnyRec;
-  assert(out.version === 26, "M: reaches v26");
+  assert(out.version === 27, "M: reaches v27");
   const pins = out.barterPins as string[];
   for (const id of removed) assert(!pins.includes(id), `M: removed pin pruned: ${id}`);
   for (const id of ["dun-st6", "col-k1", "dungeon-2", "dun-st7"]) assert(pins.includes(id), `M: state transferred to twin pin: ${id}`);
@@ -453,7 +453,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     14
   ) as AnyRec;
-  assert(out.version === 26, "O: reaches v26");
+  assert(out.version === 27, "O: reaches v27");
   const got = out.barterPins as string[];
   assert(JSON.stringify(got) === JSON.stringify(["dug-t3", "tir-f3"]), "O: pins untouched (no seeding, stored order kept)");
   assert(!got.includes("tir-c1"), "O: old unpin NOT reseeded");
@@ -472,10 +472,10 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 {
   const shared = shopDeals(loadShopNpcs()).filter((d) => d.id && d.scopeAccount && d.pinId === d.id);
   const sharedIds = shared.map((d) => d.id as string);
-  for (const id of ["tir-l1", "tir-l2", "col-a1", "col-c2", "col-c3", "tir-l3", "yen-安黛莉凱琳特製全麥麵包1-12", "yen-梅文凱琳特製全麥麵包聖水-44", "強化秘藥乳化劑", "礦山的魔力石-吉爾摩", "曠野的魔力石-吉爾摩", "dun-i9", "jennifer-holy-water", "jennifer-pet-food", "jennifer-roasted-potato", "jennifer-potato-salad", "jennifer-apple-juice", "jennifer-apple-salad", "jennifer-roasted-meat", "jennifer-mayo-meat", "jennifer-food-material-box", "jennifer-abyss-pattern-box"]) {
+  for (const id of ["tir-l1", "tir-l2", "col-a1", "col-c2", "col-c3", "tir-l3", "yen-安黛莉凱琳特製全麥麵包1-12", "yen-梅文凱琳特製全麥麵包聖水-44", "強化秘藥乳化劑", "礦山的魔力石-吉爾摩", "曠野的魔力石-吉爾摩", "dun-i9", "jennifer-holy-water", "jennifer-pet-food", "jennifer-roasted-potato", "jennifer-potato-salad", "jennifer-apple-juice", "jennifer-apple-salad", "jennifer-roasted-meat", "jennifer-mayo-meat", "jennifer-food-material-box"]) {
     assert(sharedIds.includes(id), `P premise: ${id} is perChar=false (update fixture if data changed)`);
   }
-  assert(sharedIds.length === 39, `P premise: exactly 39 shared rows (found ${sharedIds.length}, update fixture if data changed)`);
+  assert(sharedIds.length === 54, `P premise: exactly 54 shared rows (found ${sharedIds.length}, update fixture if data changed)`);
   const taskOf = new Map(
     shared.map((d) => [d.id, barterTaskForPin(d.id as string) as { type: string; max?: number }])
   );
@@ -504,7 +504,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     15
   ) as AnyRec;
-  assert(out.version === 26, "P: reaches v26");
+  assert(out.version === 27, "P: reaches v27");
   const acc = out.accountValues as AnyRec;
   assert(acc["tir-l1"] === true, "P: check ORs across chars into account");
   assert(acc["tir-l2"] === true, "P: single-char check moves to account");
@@ -543,7 +543,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     16
   ) as AnyRec;
-  assert(out.version === 26, "Q: reaches v26");
+  assert(out.version === 27, "Q: reaches v27");
   assert(out.barterCustomOrder === null, "Q: display order resets to canonical");
   assert(JSON.stringify(out.barterPins) === JSON.stringify(["tir-l1", "tir-f3"]), "Q: pin membership untouched");
   const qc = (out.characters as AnyRec[])[0] as AnyRec;
@@ -564,7 +564,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     17
   ) as AnyRec;
-  assert(out.version === 26, "R: reaches v26");
+  assert(out.version === 27, "R: reaches v27");
   assert(sameSet(out.hourlyReminders as string[], ["parttime", "custom1"]), "R: live + custom kept, dangling pruned");
   const rc = (out.characters as AnyRec[])[0] as AnyRec;
   assert((rc.taskValues as AnyRec).parttime === true, "R: progress values untouched");
@@ -585,7 +585,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     18
   ) as AnyRec;
-  assert(out.version === 26, "S: reaches v26");
+  assert(out.version === 27, "S: reaches v27");
   assert(sameSet(out.purpleHoleReminders as string[], ["purple-hole", "custom1"]), "S: live + custom kept, dangling pruned");
   assert(sameSet(out.hourlyReminders as string[], ["parttime"]), "S: hourly lane re-pruned");
   const sc = (out.characters as AnyRec[])[0] as AnyRec;
@@ -619,7 +619,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     18
   ) as AnyRec;
-  assert(out.version === 26, "T: reaches v26");
+  assert(out.version === 27, "T: reaches v27");
   assert((out.barterPins as string[]).includes(shopPin as string), "T: shop pin survives the prune");
   const c1 = (out.characters as AnyRec[])[0] as AnyRec;
   assert((c1.taskValues as AnyRec)[shopPin as string] === 3, "T: per-char progress kept");
@@ -658,7 +658,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     19
   ) as AnyRec;
-  assert(fresh.version === 26, "U: reaches v26");
+  assert(fresh.version === 27, "U: reaches v27");
   const fp = fresh.prefs as AnyRec;
   assert(fp.hideCompleted === true, "U: existing hideCompleted survives");
   const pc = fp.pinnedCollapsed as AnyRec;
@@ -718,7 +718,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     20
   ) as AnyRec;
-  assert(out.version === 26, "V: reaches v26");
+  assert(out.version === 27, "V: reaches v27");
   const c = (out.characters as AnyRec[])[0] as AnyRec;
   assert(!((c.taskValues as AnyRec)[STALE]), "V: stale progress pruned");
   assert((c.taskValues as AnyRec)["dug-t1"] === 2, "V: twin progress kept");
@@ -754,7 +754,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     21
   ) as AnyRec;
-  assert(out.version === 26, "W: reaches v26");
+  assert(out.version === 27, "W: reaches v27");
   const [w1, w2, w3, w4] = out.characters as AnyRec[];
   const v1 = w1.taskValues as AnyRec;
   const v2 = w2.taskValues as AnyRec;
@@ -801,7 +801,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     22
   ) as AnyRec;
-  assert(out.version === 26, "X: reaches v26");
+  assert(out.version === 27, "X: reaches v27");
   assert(out.whatsNewNudged === "2026-10-20 — The default-pin audit", "X: nudge ack survives the stamp");
 }
 
@@ -902,7 +902,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     24
   ) as AnyRec;
-  assert(out.version === 26, "Z: reaches v26");
+  assert(out.version === 27, "Z: reaches v27");
   const zPins = out.barterPins as string[];
   assert(zPins.includes(newPin) && !zPins.includes(oldPin), "Z: the gold pin moves to the new id instead of being dropped");
   assert(zPins.includes(itemId), "Z: the item id that embeds a merchant name is untouched");
@@ -942,7 +942,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     23
   ) as AnyRec;
-  assert(early.version === 26, "Z: a pre-v24 save reaches v26");
+  assert(early.version === 27, "Z: a pre-v24 save reaches v27");
   assert((early.barterPins as string[]).includes(newPin), "Z: a pre-v24 save already spelled 麥爾坎, so its pin stays put");
   assert(((early.characters as AnyRec[])[0].taskValues as AnyRec)[newPin] === 4, "Z: its value stays put");
 }
@@ -972,7 +972,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     25
   ) as AnyRec;
-  assert(out.version === 26, "AA: reaches v26");
+  assert(out.version === 27, "AA: reaches v27");
   const pins = out.barterPins as string[];
   assert(pins.includes(newPin) && !pins.includes(oldPin), "AA: the pin moves to the corrected id");
   const [aa1] = out.characters as AnyRec[];
@@ -1009,8 +1009,95 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
     },
     24
   ) as AnyRec;
-  assert(early.version === 26, "AA: a pre-v25 save reaches v26");
+  assert(early.version === 27, "AA: a pre-v25 save reaches v27");
   assert((early.barterPins as string[]).includes(newPin), "AA: a pre-v25 save already spelled 蒸蛤蜊, so its pin stays");
+}
+
+// AB: v26 -> v27 targeted prune drops the 27 removed Season 0 / future-gold /
+// expired-event ids from every container, keeps live progress, and leaves an
+// unknown future id ("gone-xyz") untouched (sync E2 passthrough rule).
+{
+  const removed = [
+    "dun-m1",
+    "dun-st9",
+    "jennifer-abyss-pattern-box",
+    "shop::納里::豎琴",
+    "event-bf-supply-ticket",
+  ];
+  const live = ["dun-i6", "acc-silver", "dun-i-raid-enhance-catalyst"];
+  const curDay = currentDailyBucket(new Date());
+  const curWeek = getTaipeiWeekKey(new Date());
+  const out = migratePersisted(
+    {
+      version: 26,
+      characters: [
+        {
+          id: "c1",
+          name: "A",
+          taskValues: {
+            "dun-m1": 2,
+            "dun-st9": 1,
+            "jennifer-abyss-pattern-box": 1,
+            "shop::納里::豎琴": 1,
+            "event-bf-supply-ticket": true,
+            "dun-i6": 1,
+            "dun-i-raid-enhance-catalyst": 2,
+            "gone-xyz": 3,
+          },
+          hiddenTaskIds: [...removed, ...live, "gone-xyz"],
+        },
+      ],
+      activeCharId: "c1",
+      customTasks: [],
+      accountValues: {
+        "jennifer-abyss-pattern-box": 1,
+        "event-bf-supply-ticket": true,
+        "acc-silver": true,
+        "gone-xyz": true,
+      },
+      hiddenAccountTaskIds: [...removed, "acc-silver", "gone-xyz"],
+      taskBuckets: {
+        "dun-m1": curWeek,
+        "dun-st9": curWeek,
+        "jennifer-abyss-pattern-box": curWeek,
+        "shop::納里::豎琴": curWeek,
+        "event-bf-supply-ticket": curDay,
+        "dun-i6": curWeek,
+        "acc-silver": curDay,
+        "dun-i-raid-enhance-catalyst": curWeek,
+        "gone-xyz": curDay,
+      },
+      barterPins: [...removed, "dun-i6", "dun-i-raid-enhance-catalyst", "gone-xyz"],
+      barterCustomOrder: [...removed, "dun-i6", "gone-xyz"],
+      globalTaskOrder: Object.fromEntries([...removed, "dun-i6", "gone-xyz"].map((id, i) => [id, i])),
+      hourlyReminders: [...removed, "parttime", "gone-xyz"],
+      purpleHoleReminders: [...removed, "purple-hole", "gone-xyz"],
+    },
+    26
+  ) as AnyRec;
+  assert(out.version === 27, "AB: reaches v27");
+  const c = (out.characters as AnyRec[])[0] as AnyRec;
+  const tv = c.taskValues as AnyRec;
+  const av = out.accountValues as AnyRec;
+  const tb = out.taskBuckets as AnyRec;
+  const gto = out.globalTaskOrder as AnyRec;
+  for (const id of removed) {
+    assert(!(id in tv), `AB: ${id} pruned from taskValues`);
+    assert(!(c.hiddenTaskIds as string[]).includes(id), `AB: ${id} pruned from hiddenTaskIds`);
+    assert(!(id in av), `AB: ${id} pruned from accountValues`);
+    assert(!(out.hiddenAccountTaskIds as string[]).includes(id), `AB: ${id} pruned from hiddenAccountTaskIds`);
+    assert(!(id in tb), `AB: ${id} pruned from taskBuckets`);
+    assert(!(out.barterPins as string[]).includes(id), `AB: ${id} pruned from barterPins`);
+    assert(!(out.barterCustomOrder as string[]).includes(id), `AB: ${id} pruned from barterCustomOrder`);
+    assert(!(id in gto), `AB: ${id} pruned from globalTaskOrder`);
+    assert(!(out.hourlyReminders as string[]).includes(id), `AB: ${id} pruned from hourlyReminders`);
+    assert(!(out.purpleHoleReminders as string[]).includes(id), `AB: ${id} pruned from purpleHoleReminders`);
+  }
+  assert(tv["dun-i6"] === 1 && tv["dun-i-raid-enhance-catalyst"] === 2, "AB: live char progress kept");
+  assert(av["acc-silver"] === true, "AB: live account progress kept");
+  assert(tv["gone-xyz"] === 3 && av["gone-xyz"] === true && (out.barterPins as string[]).includes("gone-xyz"), "AB: unknown future id passes through untouched");
+  assert((c.hiddenTaskIds as string[]).includes("gone-xyz") && (out.hiddenAccountTaskIds as string[]).includes("gone-xyz"), "AB: unknown future id stays in hides");
+  assert(tb["gone-xyz"] === curDay && "gone-xyz" in gto, "AB: unknown future id stays in buckets and order");
 }
 
 console.log("\nAll migration fixtures passed.");

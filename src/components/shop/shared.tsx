@@ -3,6 +3,7 @@
 import { Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { barterProducers, dealTimes, hasBarterOnlyRoute, hasBreakdown, parseItemQty } from "@/lib/materials";
+import { CURRENCY_ART } from "@/lib/currency";
 import { MaterialHoverCard, QtyName } from "@/components/MaterialHoverCard";
 import { Cost } from "./Cost";
 import { NpcFace } from "./NpcFace";
@@ -298,13 +299,12 @@ export const GRID_CONTAINER = "@container/shop";
 export function TradeLine({ item, onViewInShop }: { item: ShopRow; onViewInShop?: (npc: string, giveName: string) => void }) {
   const { name, qty } = parseItemQty(item.give);
   const times = dealTimes(item.npc, name, qty, item.limitText ?? undefined, item.town);
-  // A barter row whose give IS a signature token currency (喵幣 / 愛心幣 / 魔物討伐證明)
-  // is really a purchase priced in that token, not a material trade: 貓商人's 鱸魚,
-  // 毒囊 and both 魔力石 rows hand over 喵幣 above and yield the item below, and every
-  // 伊文 row is priced in 魔物討伐證明. Those render through `Cost`, so the price reads
-  // as art with no `×` — the same shape gold has had all along — rather than as the
-  // word `喵幣 ×20,000`. Everything else, including a material that merely HAS art
-  // (生皮, 布料+), keeps the text form.
+  // A barter row whose give IS a CURRENCY_ART token (src/lib/currency.ts) is really
+  // a purchase priced in that token, not a material trade. Those render through `Cost`,
+  // so the price reads as art with no `×` — the same shape gold has had all along —
+  // rather than as the word `喵幣 ×20,000` (or truncating a long currency name like
+  // `遠征的證明：格里斯貝恩團隊副本 ×15`). Everything else, including a material that
+  // merely HAS art (生皮, 布料+), keeps the text form.
   //
   // The test reads `costCurrency`, NOT `parseItemQty(give).name`, and the difference
   // is not cosmetic: `give` for these rows is `喵幣 ×20,000`, and `parseItemQty`'s
@@ -314,7 +314,7 @@ export function TradeLine({ item, onViewInShop }: { item: ShopRow; onViewInShop?
   // every other caller parses a yield (`×10`), never a price. Reading the row's own
   // currency field avoids needing the parse at all.
   const pricedInIcon =
-    item.costCurrency === "喵幣" || item.costCurrency === "愛心幣" || item.costCurrency === "魔物討伐證明";
+    item.costCurrency !== "gold" && Object.hasOwn(CURRENCY_ART, item.costCurrency);
   if (!hasBreakdown(name)) {
     return (
       <span className="text-[14px] font-semibold text-foreground">
