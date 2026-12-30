@@ -4,6 +4,9 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+### Chores
+- The worker accepts Link's `overlay_diag` telemetry event (why the bag card does or does not work, as codes and counts) and refuses any value that is not a code; `telemetry-report.mjs` prints it, for one install when given its id. It also carries whether a login's bag was read and whether packet capture is running.
+
 ## 2026-12-28 — Raid shop, Guild Shop and Season 1 stock
 
 ### Features

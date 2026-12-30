@@ -2102,7 +2102,13 @@ const TELEMETRY_CORS_HEADERS: Record<string, string> = {
   "Access-Control-Max-Age": "86400",
 };
 const TELEMETRY_MAX_BYTES = 4096;
-const TELEMETRY_EVENTS = new Set(["session", "overlay_summary", "heartbeat"]);
+const TELEMETRY_EVENTS = new Set(["session", "overlay_summary", "heartbeat", "overlay_diag"]);
+// `overlay_diag`: why Link's bag card does or does not work, as codes and
+// counts. The order here is the column order in the dataset, so only append.
+const DIAG_BLOBS = ["id", "overlay", "ocr", "route", "err", "rej", "win", "bag", "engine"] as const;
+const DIAG_DOUBLES = ["panels", "cards", "pwErr", "restarts", "exit", "game", "admin", "bags"] as const;
+const DIAG_KEYS = new Set<string>([...DIAG_BLOBS, ...DIAG_DOUBLES]);
+const DIAG_CODE = /^[A-Za-z0-9._:-]{0,32}$/;
 const TELEMETRY_KEYS = new Set([
   "app",
   "v",
@@ -2174,8 +2180,13 @@ async function handleTelemetry(req: Request, env: Env): Promise<Response> {
   }
   const data = raw as Record<string, unknown>;
   for (const [key, val] of Object.entries(data)) {
-    if (!TELEMETRY_KEYS.has(key)) {
+    const diag = DIAG_KEYS.has(key) && data.ev === "overlay_diag";
+    if (!diag && !TELEMETRY_KEYS.has(key)) {
       return new Response("unexpected key\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
+    }
+    // A code has no spaces, slashes or CJK, so a path or an item name cannot pass.
+    if (diag && typeof val === "string" && !DIAG_CODE.test(val)) {
+      return new Response("not a code\n", { status: 400, headers: TELEMETRY_CORS_HEADERS });
     }
     if (typeof val === "string") {
       if (val.length > 32) {
@@ -2200,6 +2211,7 @@ async function handleTelemetry(req: Request, env: Env): Promise<Response> {
   }
   const n = (v: unknown): number => (typeof v === "number" ? v : v === true ? 1 : 0);
   const s = (v: unknown): string => (typeof v === "string" ? v : "");
+  const isDiag = data.ev === "overlay_diag";
   recordTelemetryPoint(env, {
     blobs: [
       data.app,
@@ -2208,6 +2220,7 @@ async function handleTelemetry(req: Request, env: Env): Promise<Response> {
       s(data.mode) || s(data.os),
       s(data.cap) || s(data.theme),
       s(data.rev),
+      ...(isDiag ? DIAG_BLOBS.map((key) => s(data[key])) : []),
     ],
     doubles: [
       1,
@@ -2222,6 +2235,7 @@ async function handleTelemetry(req: Request, env: Env): Promise<Response> {
       n(data.linkConn),
       n(data.sync),
       n(data.pwa),
+      ...(isDiag ? DIAG_DOUBLES.map((key) => n(data[key])) : []),
     ],
     indexes: [`${data.app}:${data.ev}`],
   });

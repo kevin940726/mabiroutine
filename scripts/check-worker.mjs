@@ -274,6 +274,40 @@ const telLink = await mod.default.fetch(
   }),
   telemetryEnv
 );
+const diagPost = (extra) =>
+  mod.default.fetch(
+    new Request("https://worker.test/telemetry", {
+      method: "POST",
+      body: JSON.stringify({
+        app: "link", v: "0.2.5", ev: "overlay_diag", os: "win10", cap: "ok", rev: "31",
+        id: "0a1b2c3d", overlay: "running", ocr: "zh-Hant-TW", route: "screen", err: "",
+        rej: "size:466x300", win: "1600x1200",
+        ocrHit: 2, iconHit: 0, unknown: 1, mystery: 0, fsSkip: 0, capErr: 3,
+        panels: 4, cards: 2, pwErr: 5, restarts: 1, exit: 3221225477, game: 1, admin: 0,
+        bag: "no-layout:382232", engine: "partial:adapter-gone", bags: 6,
+        ...extra,
+      }),
+    }),
+    telemetryEnv
+  );
+const diagOk = await diagPost({});
+const diagPoint = waePoints.pop();
+const diagLeaks = [
+  await diagPost({ err: "C:\\Users\\someone" }),
+  await diagPost({ rej: "\u8056\u6c34" }),
+  await diagPost({ ev: "overlay_summary" }),
+];
+check(
+  diagOk.status === 204 &&
+    diagPoint.indexes[0] === "link:overlay_diag" &&
+    diagPoint.blobs.slice(5).join() === "31,0a1b2c3d,running,zh-Hant-TW,screen,,size:466x300,1600x1200,no-layout:382232,partial:adapter-gone" &&
+    diagPoint.doubles.slice(12).join() === "4,2,5,1,3221225477,1,0,6" &&
+    diagPoint.blobs.length <= 20 &&
+    diagPoint.doubles.length <= 20 &&
+    diagLeaks.every((r) => r.status === 400) &&
+    waePoints.length === 3,
+  "an overlay_diag lands in its fixed columns, and a path, an item name or a diag key elsewhere is refused"
+);
 const telTooBig = await mod.default.fetch(
   new Request("https://worker.test/telemetry", {
     method: "POST",
