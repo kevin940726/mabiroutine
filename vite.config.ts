@@ -85,6 +85,14 @@ export default defineConfig({
         inlineWorkboxRuntime: true,
         runtimeCaching: [
           {
+            // MabiRoutine Link's pages (vercel.json rewrites) are another app:
+            // never kept here, or an old page with its old headers would answer
+            // on a slow network. A route all the same, so the navigation
+            // preload is used instead of asking twice. Before the next one.
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && /^\/link(\/|$)/.test(url.pathname),
+            handler: 'NetworkOnly',
+          },
+          {
             // HTML navigations: network first (4s timeout → cache), so a
             // deploy renders fresh on next load instead of stale-then-reload.
             // fetchOptions reload: revalidate even when host/CDN headers

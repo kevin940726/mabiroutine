@@ -1,11 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    { "source": "/index.html", "destination": "/", "permanent": true }
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/link/", "destination": "/link", "permanent": true },
+    { "source": "/link/battle/", "destination": "/link/battle", "permanent": true }
   ],
   "rewrites": [
     { "source": "/art/items/(.*)\\.([a-f0-9]{12})\\.webp", "destination": "/items/$1.webp" },
-    { "source": "/art/npc/(.*)\\.([a-f0-9]{12})\\.webp", "destination": "/npc/$1.webp" }
+    { "source": "/art/npc/(.*)\\.([a-f0-9]{12})\\.webp", "destination": "/npc/$1.webp" },
+    { "source": "/link", "destination": "https://mabiroutine-link-web.kaihao.workers.dev/link" },
+    { "source": "/link/:path*", "destination": "https://mabiroutine-link-web.kaihao.workers.dev/link/:path*" }
   ],
   "headers": [
     {
@@ -44,6 +48,19 @@
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/link",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; frame-src https://mabiroutine-link-web.kaihao.workers.dev/link/demo; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }
+      ]
+    },
+    {
+      "source": "/link/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "sandbox allow-scripts allow-downloads" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
       ]
     }
   ]

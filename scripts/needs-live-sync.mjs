@@ -27,7 +27,7 @@ const TRIGGERS = [
   [/^src\/lib\/hourlyReminders\.ts$/, "the reminder lane"],
   [/^src\/hooks\/useHourlyReminders\.ts$/, "the reminder lane"],
   [/^public\/sw-push\.js$/, "the reminder lane"],
-  [/^workers\//, "the Worker"],
+  [/^workers\/mabiroutine-worker\//, "the Worker"],
 ];
 
 const run = (a) => {

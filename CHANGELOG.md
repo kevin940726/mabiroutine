@@ -4,7 +4,13 @@ Reader-facing log. Features and Fixes are the player-visible changes; Chores are
 
 ## Unreleased
 
+## 2027-01-02 — MabiRoutine Link page
+<!-- whats-new: none -->
+
 ### Chores
+- MabiRoutine Link has its own page at `/link`, with its features, the install steps, and a sample tracker and fight to try out. The menu's MabiRoutine Link row opens it instead of downloading the zip. Kept out of the in-app changelog: it is about another app, still in beta.
+- `workers/link-web` is a new app for everything under `/link`: the landing page, the fight page `/link/battle` and the upload Worker for shared fights. `vercel.json` forwards the two paths and locks them: a fight page has no origin and cannot read the tracker's storage, `/link` runs no script, and its sample fight comes in a sandboxed frame. The Link app still opens its local page; switching it over is a separate step.
+- New gate `test:link-web`; `test:seo` pins the rewrites and locks, `test:reminders` that a `/link` window does not count as the tracker. The pre-push gate and `needs-live-sync.mjs` know the new folder. `pnpm link:deploy` publishes the pages and needs the same approval as a push.
 - The worker accepts Link's `overlay_diag` telemetry event (why the bag card does or does not work, as codes and counts) and refuses any value that is not a code; `telemetry-report.mjs` prints it, for one install when given its id. It also carries whether a login's bag was read and whether packet capture is running.
 
 ## 2026-12-28 — Raid shop, Guild Shop and Season 1 stock

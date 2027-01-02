@@ -41,6 +41,14 @@ function runGate() {
 }
 
 const cases = [
+  ["sandbox below /link/ removed", "vercel.json", (s) => s.replace('"sandbox allow-scripts', '"allow-scripts')],
+  ["sandbox below /link/ gives the origin back", "vercel.json", (s) => s.replace("sandbox allow-scripts", "sandbox allow-same-origin allow-scripts")],
+  ["a later rule replaces the sandbox", "vercel.json", (s) => s.replace(/\]\s*\}\s*$/, ', { "source": "/link/battle", "headers": [{ "key": "Content-Security-Policy", "value": "default-src *" }] }] }')],
+  ["lock only on one page", "vercel.json", (s) => s.replace('"/link/(.*)"', '"/link/battle"')],
+  ["script allowed on /link", "vercel.json", (s) => s.replace("default-src 'none'; style-src", "default-src 'none'; script-src 'self'; style-src")],
+  ["/link frames a whole site", "vercel.json", (s) => s.replace("workers.dev/link/demo;", "workers.dev;")],
+  ["/link rewritten elsewhere", "vercel.json", (s) => s.replace("workers.dev/link/:path*", "workers.dev/:path*")],
+  ["/link pages kept by the service worker", "vite.config.ts", (s) => s.replace("handler: 'NetworkOnly'", "handler: 'NetworkFirst'")],
   ["robots shadows the noindex header", "public/robots.txt", (s) => s.replace(/^Allow: \/$/m, "Allow: /\nDisallow: /api/")],
   ["robots shadows a deeper noindex path", "vercel.json", (s) => s.replace('"/api/(.*)"', '"/(.*)"')],
   ["noindex source is not a path", "vercel.json", (s) => s.replace('"/api/(.*)"', '"api/(.*)"')],

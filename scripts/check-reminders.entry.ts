@@ -200,8 +200,11 @@ const fire = (over: Partial<FireInput> = {}): Promise<ReturnType<typeof fireHour
 type SwCard = { title: string; options: Record<string, unknown> };
 type SwActive = { tag?: string; data?: Record<string, unknown> };
 
-function swRealm(opts: { active?: SwActive[]; visible?: boolean; listThrows?: boolean } = {}) {
+type SwWindow = { url?: string; visibilityState: string; focus?: () => unknown; navigate?: (to: string) => unknown; postMessage?: (m: unknown) => void };
+
+function swRealm(opts: { active?: SwActive[]; visible?: boolean; listThrows?: boolean; windows?: SwWindow[] } = {}) {
   const shown: SwCard[] = [];
+  const opened: string[] = [];
   let listCalls = 0;
   const listeners: Record<string, ((event: unknown) => void)[]> = {};
   const registration = {
@@ -216,13 +219,16 @@ function swRealm(opts: { active?: SwActive[]; visible?: boolean; listThrows?: bo
   };
   const host: Record<string, unknown> = {
     console,
+    URL,
     self: {
+      location: { origin: "https://app.test" },
       addEventListener: (type: string, fn: (event: unknown) => void) => {
         (listeners[type] ??= []).push(fn);
       },
       registration,
       clients: {
-        matchAll: async () => (opts.visible ? [{ visibilityState: "visible" }] : []),
+        matchAll: async () => opts.windows ?? (opts.visible ? [{ visibilityState: "visible" }] : []),
+        openWindow: async (url: string) => void opened.push(url),
       },
     },
   };
@@ -232,6 +238,12 @@ function swRealm(opts: { active?: SwActive[]; visible?: boolean; listThrows?: bo
   if (!handler) throw new Error("public/sw-push.js registered no push listener");
   return {
     shown,
+    opened,
+    async tap(data: Record<string, unknown>) {
+      let done: Promise<unknown> | undefined;
+      listeners.notificationclick[0]({ notification: { close() {}, data }, waitUntil: (p: Promise<unknown>) => void (done = p) });
+      await done;
+    },
     listCalls: () => listCalls,
     async fire(payload: unknown) {
       let done: Promise<unknown> | undefined;
@@ -316,6 +328,29 @@ const payload = (over: Record<string, unknown> = {}) => ({
   const r = swRealm({ visible: true });
   await r.fire(payload());
   eq(r.shown.length, 0, "a visible client still stands the server card down entirely");
+}
+// 3h'. MabiRoutine Link's pages share the origin under /link and are not the tracker.
+{
+  const windowAt = (url: string) => {
+    const seen: string[] = [];
+    return { seen, url, visibilityState: "visible", postMessage: () => void seen.push("told"), navigate: (to: string) => void seen.push(to), focus: () => void seen.push("focused") };
+  };
+  for (const page of ["https://app.test/link", "https://app.test/link/battle#abc"]) {
+    const link = windowAt(page);
+    const r = swRealm({ windows: [link] });
+    await r.fire(payload());
+    eq(r.shown.length, 1, `a visible ${new URL(page).pathname} does not hold the card back`);
+    await r.tap({ url: "/", task: "barrier" });
+    eq(link.seen.join(), "", "…and a tap leaves it alone");
+    eq(r.opened.join(), "https://app.test/?task=barrier", "…and opens the tracker");
+  }
+  const link = windowAt("https://app.test/link");
+  const tracker = windowAt("https://app.test/?task=links");
+  const r = swRealm({ windows: [link, tracker] });
+  await r.fire(payload());
+  eq(r.shown.length, 0, "a visible tracker beside it still does");
+  await r.tap({ url: "/" });
+  eq(link.seen.join() + "|" + tracker.seen.join(), "|told,https://app.test/,focused", "a tap goes to the tracker's window");
 }
 // 3i. no tag in the payload: the default tag is the dedup key too.
 {

@@ -24,7 +24,8 @@ import type { ThemeMode } from "@/hooks/useTheme";
 
 const UPDATE_DOT_MS = 24 * 60 * 60 * 1000;
 
-const LINK_BETA_CHANNEL_URL = "https://mabiroutine-worker.kaihao.workers.dev/link/beta.zip";
+/** Another app on this origin (workers/link-web), so it opens beside the tracker. */
+const LINK_PAGE = "/link";
 
 const THEME_CHOICES: { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "淺色", Icon: Sun },
@@ -214,10 +215,10 @@ export function AppMenu({
           {linkOn && <LinkMenuRow state={linkState} onRetry={restartLinkFeed} />}
           {linkOn && !linkSeen && (
             <DropdownMenuItem asChild className="gap-2.5 px-2.5 py-2">
-              <a href={LINK_BETA_CHANNEL_URL}>
+              <a href={LINK_PAGE} target="_blank" rel="noopener">
                 <RowIcon Icon={MonitorDown} className="text-muted-foreground" />
                 <span>MabiRoutine Link</span>
-                <span className="ml-auto text-xs leading-5 text-muted-foreground">下載</span>
+                <span className="ml-auto text-xs leading-5 text-muted-foreground">介紹與下載</span>
               </a>
             </DropdownMenuItem>
           )}

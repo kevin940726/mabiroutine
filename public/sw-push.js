@@ -27,6 +27,19 @@ function slotOfCard(n) {
   return null;
 }
 
+/** The tracker's own windows. MabiRoutine Link's pages share this origin under
+ *  /link: one of them must neither hold a card back nor be taken over by a tap. */
+async function trackerWindows() {
+  const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return all.filter((c) => {
+    try {
+      return !/^\/link(\/|$)/.test(new URL(c.url).pathname);
+    } catch {
+      return true;
+    }
+  });
+}
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -59,7 +72,7 @@ self.addEventListener("push", (event) => {
       // delivery is guaranteed, dedup is opportunistic. Background/closed
       // clients still get the card.
       try {
-        const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        const all = await trackerWindows();
         if (all.some((c) => c.visibilityState === "visible")) return;
       } catch {
         // matchAll failed: show rather than risk silence.
@@ -92,7 +105,7 @@ self.addEventListener("notificationclick", (event) => {
   const target = url.toString();
   event.waitUntil(
     (async () => {
-      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const all = await trackerWindows();
       // Two delivery channels: URL params cover fresh loads (navigate /
       // openWindow reload the page, whose mount hook consumes them), and a
       // posted message covers an already-open window that only gets focused

@@ -8,9 +8,10 @@ persists it.
 The producer is not shipped with the app. A user installs it separately, turns
 the experimental 即時連結 switch on, and opens the app; it auto-links to the
 loopback producer. While the switch is on and the device has never received a
-`hello`, the menu shows one `MabiRoutine Link` · 下載 row that fetches the
-worker's `beta` channel (`/link/beta.zip`, replaced on every publish); the row
-retires after the first connection. A pairing code exists on the wire for
+`hello`, the menu shows one `MabiRoutine Link` · 介紹與下載 row that opens
+`/link` in a new tab; the download there fetches the worker's `beta` channel
+(`/link/beta.zip`, replaced on every publish). The row retires after the first
+connection. A pairing code exists on the wire for
 `--require-code`, but the beta has no UI for it.
 
 ## Transport
@@ -252,6 +253,25 @@ there first, with a protocol version bump when an older app would read it wrong.
 This file is the app-side contract. Apply, buckets, identity and the menu row are
 ours. A producer change that needs new app behaviour arrives as a note naming
 the commit, never as a silent change to the snapshot.
+
+## The pages under /link
+
+`/link` and `/link/battle` are another app, `workers/link-web`, forwarded by
+`vercel.json`. To a browser they are this origin, so the tracker locks them:
+
+- Everything below `/link/` gets `Content-Security-Policy: sandbox …` without
+  `allow-same-origin`. Such a page has no origin: it cannot read the sync
+  session in `localStorage`, and Link refuses its requests.
+- `/link` gets a policy without any script. Its tracker sample works by CSS
+  alone. Its sample fight is a page of its own, `/link/demo`, in a sandboxed
+  frame: `frame-src` allows that one address. The frame loads from the Worker's
+  address, because this origin refuses to be framed.
+- The service worker never keeps them (`NetworkOnly`, `vite.config.ts`), and
+  `public/sw-push.js` does not count their windows as the tracker.
+
+`test:seo` checks the locks and the service worker rule, `test:reminders` the
+windows. Measured on a preview: Vercel sends these headers on forwarded answers,
+in place of the page's own policy, which the page therefore also carries as a tag.
 
 ## What the app must not do
 

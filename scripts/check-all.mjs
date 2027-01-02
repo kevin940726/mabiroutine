@@ -35,6 +35,7 @@ const GATES = [
   "test:fallbacks",
   "test:budget",
   "test:worker",
+  "test:link-web",
   "test:reminders",
   "test:drag",
   "test:tap",

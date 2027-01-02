@@ -9,6 +9,17 @@ file to update when operations change. Design rationale lives in
 
 - Worker: `https://mabiroutine-worker.kaihao.workers.dev` (`workers/mabiroutine-worker`, wrangler).
 - App: `https://mabiroutine.vercel.app` (Vercel, deploys on push to `main`).
+- MabiRoutine Link's pages: `https://mabiroutine-link-web.kaihao.workers.dev`
+  (`workers/link-web`, `pnpm link:deploy`, R2 bucket `mabiroutine-link-records`),
+  shown at `/link` and `/link/battle` of the app by the rewrites in
+  `vercel.json`. Each page is one file, so a visit costs one Vercel request; the
+  sample fight in `/link` comes from the Worker's address. A change to both the
+  pages and `vercel.json` goes `link:deploy` first, then push.
+  `SHARING` in its `wrangler.jsonc` turns uploads off. The Worker stops showing
+  a share after 90 days; the bucket's own rule `expire-90-days` deletes it
+  (`wrangler r2 bucket lifecycle list mabiroutine-link-records`), so a new bucket
+  needs that rule too. To take the pages off the
+  app's address, remove the two rewrites.
 
 ### Metered ceilings (the guard's memory: every cap the app can spend)
 
@@ -16,7 +27,8 @@ file to update when operations change. Design rationale lives in
 |---|---|---|
 | Vercel edge requests (all 9 team projects share it) | 1M/month on Hobby, then the account pauses for ~30 days; Pro includes 10M then bills per million | Dashboard usage page; `vercel metrics` + Observability Plus are Pro-only |
 | Vercel function invocations | 1M/month on Hobby (same pause) | Same |
-| Cloudflare Worker requests (fanout, purple schedule) | Workers Free stops at 100k requests/day | Cloudflare notifications + the Worker's metrics page |
+| Cloudflare Worker requests (fanout, purple schedule, shared fights; static pages are free) | Workers Free stops at 100k requests/day | Cloudflare notifications + the Worker's metrics page |
+| R2 storage (shared fights, Link downloads) | 10 GB free, then billed. One address may share 5 fights of at most 150 KB a minute; nothing caps the total | Cloudflare notifications; `SHARING` in `workers/link-web/wrangler.jsonc` turns uploads off |
 | Turso rows read/written | 500M / 10M per month on free, then blocked (no overage) | Turso usage page |
 | Push providers (one send per subscriber per fanout run) | provider rate limits | Worker logs; the hourly fanout is capped at 500 sends per run, the purple lane is paged per tick |
 

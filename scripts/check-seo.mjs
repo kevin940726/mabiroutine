@@ -70,6 +70,23 @@ for (const source of noindexSources) {
   }
 }
 
+// /link is another app on this origin (workers/link-web). Without these locks its
+// pages could read the tracker's storage, sync session included.
+const LINK_APP = "https://mabiroutine-link-web.kaihao.workers.dev";
+const policyOf = (source) =>
+  (vercel.headers ?? []).filter((h) => h.source === source).flatMap((h) => h.headers).find((x) => x.key === "Content-Security-Policy")?.value ?? "";
+const linkRewrites = (vercel.rewrites ?? []).filter((r) => r.source.startsWith("/link")).map((r) => `${r.source} > ${r.destination}`);
+eq(linkRewrites.join(", "), `/link > ${LINK_APP}/link, /link/:path* > ${LINK_APP}/link/:path*`, "the /link rewrites go to the Link pages and nowhere else");
+// A later rule for the same header would win, so there are these two and no third.
+const policies = (vercel.headers ?? []).flatMap((h) => h.headers.filter((x) => /^content-security-policy/i.test(x.key)).map(() => h.source));
+eq(policies.join(", "), "/link, /link/(.*)", "vercel.json sets a policy on /link and below it, once each");
+eq(policyOf("/link/(.*)"), "sandbox allow-scripts allow-downloads", "everything below /link/ is sandboxed, without an origin");
+eq(/default-src 'none'/.test(policyOf("/link")) && !/script-src/.test(policyOf("/link")), true, "/link itself runs no script");
+eq(/frame-src ([^;]*)/.exec(policyOf("/link"))?.[1], `${LINK_APP}/link/demo`, "/link frames the sample fight, from its own address, and nothing else");
+eq(noindexSources.includes("/link/(.*)") && !noindexSources.includes("/link"), true, "fights stay out of search, /link does not");
+const linkRoute = vite.indexOf("/^\\/link(\\/|$)/.test(url.pathname),");
+eq(linkRoute > 0 && linkRoute < vite.indexOf("handler: 'NetworkFirst'") && /handler: 'NetworkOnly'/.test(vite.slice(linkRoute, linkRoute + 120)), true, "the service worker never keeps a /link page");
+
 // The installed app's icon comes from the manifest, so the manifest is the
 // file that must survive a launch with no network.
 eq(/globPatterns:\s*\[[^\]]*webmanifest/.test(vite), true, "vite.config.ts precaches .webmanifest files");

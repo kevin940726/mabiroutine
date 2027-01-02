@@ -129,7 +129,7 @@ only checks the changelog's structure, parity and code-free copy.
 
 ## Gates (run before every push)
 
-`pnpm check` runs all nineteen gates; `AGENTS.md` § Pre-push Gate is the
+`pnpm check` runs all the gates; `AGENTS.md` § Pre-push Gate is the
 always-loaded copy of which gate fires on what. `scripts/check-all.mjs` is the
 runner: one line per gate (`ok <gate> 1.2s` / `FAIL <gate> <ms>`), stopping at the
 first failure, so the last lines of a run are the verdict — the old `&&` chain
@@ -285,6 +285,9 @@ sites (`sync/api.ts` for `/api/session`, `src/lib/net.ts` for the push registry,
 `purpleHole.ts` for its own throttled feed fetch, `src/link/client.ts` for the
 loopback producer snapshot), so a new request path cannot
 land uncounted. See `docs/operations.md` §7.
+The pages under `/link` are their own app in `workers/link-web/` (React, one HTML file a page; formats and messages in its `CONTRACT.md`). `pnpm link:build` writes its
+`dist/`; it needs Playwright's Chromium, because `/link` shows this tracker's own rows and the fight page itself. At every build `landing/photos.mjs` runs both (the tracker from a Vite server of its own that it closes again) and puts their markup and styles into the page, each in a shadow root, without script. The fight shown is made up (`landing/fights.mjs`) and can be used: `/link/demo` is the fight page with that fight inside, in a frame over its own picture, which gives the frame its height and stands in until it is drawn. A row, tab or block that is gone, or a sample that does not fit its frame, stops the build. The tracker sample (`landing/tracker.mjs`) can be used too, by inputs and CSS alone; `test/tracker.check.mjs` taps through the built page in Chromium, Firefox and WebKit. `pnpm link:deploy` tests, builds and deploys, and needs the same approval as a push.
+
 Worker rule: `pnpm test:worker` after touching `workers/` or any `src/lib` module
 the Worker imports. It bundles the Worker with `wrangler deploy --dry-run`
 (uploads nothing, no auth) because the Worker has no tsconfig: `tsc -b` never
